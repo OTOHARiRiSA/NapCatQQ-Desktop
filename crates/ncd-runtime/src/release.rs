@@ -45,7 +45,7 @@ const SNOWLUMA_RELEASES_URL: &str =
     "https://api.github.com/repos/SnowLuma/SnowLuma/releases/latest";
 /// 同仓 Desktop + watch 共用;list 后按 tag 前缀分流,避免 watch-v* 污染 latest
 const DESKTOP_RELEASES_LIST_URL: &str =
-    "https://api.github.com/repos/NapNeko/NapCatQQ-Desktop/releases?per_page=30";
+    "https://api.github.com/repos/OTOHARiRiSA/NapCatQQ-Desktop/releases?per_page=30";
 
 /// 拉取一次远端 releases 快照
 ///

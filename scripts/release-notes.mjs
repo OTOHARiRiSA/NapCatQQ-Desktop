@@ -24,8 +24,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const RELEASES_DIR = path.join(ROOT, 'docs', 'releases');
-const REPO_DEFAULT = 'NapNeko/NapCatQQ-Desktop';
-const QQ_GROUP = 'https://qm.qq.com/q/8UK5ecfDyw';
+const REPO_DEFAULT = 'OTOHARiRiSA/NapCatQQ-Desktop';
 
 // 正文里的隐藏标记，GitHub 和应用内更新日志都不显示 HTML 注释。
 // AUTO_DRAFT_MARKER 让 release.mjs 认出「没策展就要发」。DOWNLOAD_BEGIN/END 夹住的下载块
@@ -318,7 +317,7 @@ function helpSection({ kind, tag, prev, repo }) {
         '### 💬 遇到问题',
         '',
         `- 先看[使用文档](${docs})，里面有[常见问题](${docs}#常见问题)`,
-        `- 到 [Issues](https://github.com/${repo}/issues) 反馈，附上版本号和日志会快很多；也可以来 [QQ 群](${QQ_GROUP}) 问`,
+        `- 到 [Issues](https://github.com/${repo}/issues) 反馈，附上版本号和日志会快很多。`,
         kind === 'watch'
             ? '- 这是远端 Linux 监控组件，不是桌面安装包；桌面端请看 `v` 开头的发布'
             : '- `watch-v` 开头的发布是远端 Linux 监控组件 ncd-watch，不是桌面安装包',
@@ -548,7 +547,7 @@ function chatHeaders(config) {
         Authorization: `Bearer ${config.apiKey}`,
         'Content-Type': 'application/json',
         Accept: 'application/json, text/event-stream',
-        'HTTP-Referer': 'https://github.com/NapNeko/NapCatQQ-Desktop',
+        'HTTP-Referer': `https://github.com/${process.env.GITHUB_REPOSITORY || REPO_DEFAULT}`,
         'X-Title': 'NapCatQQ-Desktop release-notes',
     };
 }

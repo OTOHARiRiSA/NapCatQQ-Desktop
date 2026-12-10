@@ -3,7 +3,7 @@
 - **生效日期 / Effective date:** 2026-07-12
 - **版本 / Version:** 1.2
 - **说明方 / Provider:** NapNeko 社区及 NapCatQQ Desktop 维护者（下称「维护者」）
-- **联系方式:** 项目 GitHub 仓库 Issues（`https://github.com/NapNeko/NapCatQQ-Desktop`）
+- **联系方式:** 项目 GitHub 仓库 Issues（`https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/issues`）
 
 > **重要提示**  
 > 本说明适用于 **NapCatQQ Desktop 桌面控制台本身** 的数据处理方式。  

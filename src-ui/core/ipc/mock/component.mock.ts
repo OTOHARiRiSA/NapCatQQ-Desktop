@@ -134,7 +134,7 @@ export const mockComponentCatalog: ComponentInfo[] = [
         display_name: 'NCD Watch',
         description: '本控制台关闭后仍可告警',
 
-        repo_url: 'https://github.com/NapNeko/NapCatQQ-Desktop',
+        repo_url: 'https://github.com/OTOHARiRiSA/NapCatQQ-Desktop',
         supported_targets: [{ os: 'linux', locality: 'remote' }],
         // 与 Desktop 同属产品侧 SelfApp，不是 QQ/Node 运行时依赖
         category: 'self_app',

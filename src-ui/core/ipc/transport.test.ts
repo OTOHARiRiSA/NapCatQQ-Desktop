@@ -21,9 +21,9 @@ afterEach(() => {
 
 describe('external links', () => {
     it('routes web links through the host browser command and propagates failures', async () => {
-        await openExternalUrl('https://github.com/NapNeko/NapCatQQ-Desktop');
+        await openExternalUrl('https://github.com/OTOHARiRiSA/NapCatQQ-Desktop');
         expect(bridge.invoke).toHaveBeenCalledWith('open_external_url', {
-            url: 'https://github.com/NapNeko/NapCatQQ-Desktop',
+            url: 'https://github.com/OTOHARiRiSA/NapCatQQ-Desktop',
         });
         bridge.invoke.mockRejectedValueOnce(new Error('browser unavailable'));
         await expect(openExternalUrl('http://127.0.0.1:6099')).rejects.toThrow(

@@ -31,7 +31,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 concurrency:
@@ -53,15 +53,17 @@ jobs:
 
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
           set -euo pipefail
-          input_version="${{ inputs.version }}"
 
-          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == refs/tags/* ]]; then
-            raw="${{ github.ref_name }}"
-          elif [[ -n "${input_version}" ]]; then
-            raw="${input_version}"
+          if [[ -n "$INPUT_VERSION" ]]; then
+            raw="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            raw="$GITHUB_REF_NAME"
           elif [[ -f src-tauri/tauri.conf.json ]]; then
             raw="$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')"
           elif [[ -f package.json ]]; then
@@ -72,12 +74,26 @@ jobs:
           fi
 
           plain="${raw#v}"
-          if [[ -z "${plain}" ]]; then
-            echo "解析出的版本号为空: raw=${raw}" >&2
+          if [[ ! "$plain" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "版本号必须为 X.Y.Z: $raw" >&2
+            exit 1
+          fi
+
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$plain" ]]; then
+            echo "请选择对应的发布标签或从分支运行" >&2
+            exit 1
+          fi
+          package_version=$(node -p "require('./package.json').version")
+          if [[ "$plain" != "$package_version" ]]; then
+            echo "发布版本 $plain 与 package.json ($package_version) 不一致" >&2
             exit 1
           fi
 
           version="v${plain}"
+          if [[ "$DRY_RUN" != true ]] && git show-ref --verify --quiet "refs/tags/$version" && [[ "$(git rev-parse "refs/tags/$version^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+            echo "标签 $version 已指向其他提交" >&2
+            exit 1
+          fi
           echo "VERSION=${version}" >> "$GITHUB_OUTPUT"
           echo "VERSION_PLAIN=${plain}" >> "$GITHUB_OUTPUT"
           echo "TAG_NAME=${version}" >> "$GITHUB_OUTPUT"
@@ -101,23 +117,29 @@ jobs:
     with:
       version: ${{ needs.resolve.outputs.version }}
       git_ref: ${{ github.sha }}
-    secrets: inherit
+    secrets:
+      NCD_PROXY_SECRET: ${{ secrets.NCD_PROXY_SECRET }}
+      NCD_PROXY_SHARED_SECRET: ${{ secrets.NCD_PROXY_SHARED_SECRET }}
 
   build-linux:
     needs: resolve
     uses: ./.github/workflows/build-linux.yml
     with:
       git_ref: ${{ github.sha }}
-    secrets: inherit
+    secrets:
+      NCD_PROXY_SECRET: ${{ secrets.NCD_PROXY_SECRET }}
+      NCD_PROXY_SHARED_SECRET: ${{ secrets.NCD_PROXY_SHARED_SECRET }}
 
   publish:
+    permissions:
+      contents: write
     needs:
       - resolve
       - gates
       - build-msi
       - build-linux
     # 可选门禁跳过时仍可发布；失败、取消或整次取消都不能发布。
-    if: ${{ !cancelled() && !inputs.dry_run && needs.resolve.result == 'success' && needs.build-msi.result == 'success' && needs.build-linux.result == 'success' && (needs.gates.result == 'success' || needs.gates.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.build-msi.result == 'success' && needs.build-linux.result == 'success' && (needs.gates.result == 'success' || needs.gates.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -144,25 +166,12 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          shopt -s nullglob
-          msis=(*.msi)
-          if [[ ${#msis[@]} -lt 1 ]]; then
-            echo "release-assets 中没有 MSI" >&2
-            ls -la
-            exit 1
-          fi
-          debs=(*.deb)
-          appimages=(*.AppImage)
-          if [[ ${#debs[@]} -lt 1 || ${#appimages[@]} -lt 1 ]]; then
-            echo "release-assets 中缺少 Linux 安装包" >&2
-            exit 1
-          fi
-          : > SHA256SUMS
-          for f in *; do
-            [[ -f "$f" ]] || continue
-            [[ "$f" == "SHA256SUMS" ]] && continue
-            sha256sum "$f" >> SHA256SUMS
-          done
+          version="${{ needs.resolve.outputs.version_plain }}"
+          msi="NapCatQQ-Desktop-$version-x64.msi"
+          alias="NapCatQQ-Desktop-x64.msi"
+          cmp "$msi" "$alias"
+          sha256sum "$msi" "$alias" "NapCatQQ-Desktop-$version-amd64.deb" \
+            "NapCatQQ-Desktop-$version-x86_64.AppImage" > SHA256SUMS
           echo "---- SHA256SUMS ----"
           cat SHA256SUMS
           ls -lh
@@ -184,6 +193,7 @@ jobs:
           cat "${notes_path}"
 
       - name: Publish GitHub Release
+        if: ${{ !inputs.dry_run }}
         uses: softprops/action-gh-release@v2
         with:
           draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
@@ -200,4 +210,4 @@ jobs:
             release-assets/*.deb
             release-assets/*.AppImage
             release-assets/SHA256SUMS
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true

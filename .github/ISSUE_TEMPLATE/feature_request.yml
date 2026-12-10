@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        提交前请先搜索 [已有 Issues](https://github.com/NapNeko/NapCatQQ-Desktop/issues?q=is%3Aissue)，也可查阅 [功能与使用说明](https://github.com/NapNeko/NapCatQQ-Desktop/blob/main/docs/user/README.md)。
+        提交前请先搜索 [已有 Issues](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/issues?q=is%3Aissue)，也可查阅 [功能与使用说明](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/blob/main/docs/user/README.md)。
         请说明实际使用场景和希望改善的操作流程；应用端、聊天、截图和远端管理等现有功能的改进也可以在这里提出。
 
   - type: checkboxes

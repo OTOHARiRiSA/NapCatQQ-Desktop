@@ -207,7 +207,7 @@ async function cmdShip(versionPlain, { push, yes }) {
         git(['push', 'origin', 'HEAD'], { inherit: true });
         git(['push', 'origin', tagName], { inherit: true });
         console.log('[ok] 已推送。Release Desktop 应由 tag 触发');
-        console.log('     https://github.com/NapNeko/NapCatQQ-Desktop/actions');
+        console.log('     https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/actions');
     } else {
         console.log('');
         console.log('[ok] 本地发版完成（未 push，对齐旧版默认）');

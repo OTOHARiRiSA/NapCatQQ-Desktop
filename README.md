@@ -8,13 +8,13 @@
 
 从部署 Bot、对接应用端，到聊天、截图和调试，在一个窗口里完成。
 
-[![Release](https://img.shields.io/github/v/release/NapNeko/NapCatQQ-Desktop?style=flat-square&color=FF875B)](https://github.com/NapNeko/NapCatQQ-Desktop/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/NapNeko/NapCatQQ-Desktop/total?style=flat-square)](https://github.com/NapNeko/NapCatQQ-Desktop/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/NapNeko/NapCatQQ-Desktop/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/NapNeko/NapCatQQ-Desktop/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/NapNeko/NapCatQQ-Desktop?style=flat-square)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/NapNeko/NapCatQQ-Desktop?style=flat-square)](https://github.com/NapNeko/NapCatQQ-Desktop/stargazers)
+[![Release](https://img.shields.io/github/v/release/OTOHARiRiSA/NapCatQQ-Desktop?style=flat-square&color=FF875B)](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/OTOHARiRiSA/NapCatQQ-Desktop/total?style=flat-square)](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/OTOHARiRiSA/NapCatQQ-Desktop/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/OTOHARiRiSA/NapCatQQ-Desktop?style=flat-square)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/OTOHARiRiSA/NapCatQQ-Desktop?style=flat-square)](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/stargazers)
 
-**[项目官网](https://napneko.github.io/NapCatQQ-Desktop/)** · **[下载安装包](https://github.com/NapNeko/NapCatQQ-Desktop/releases/latest)** · **[使用文档](https://napneko.github.io/NapCatQQ-Desktop/docs/)** · **[更新日志](https://napneko.github.io/NapCatQQ-Desktop/changelog/)** · **[加入 QQ 群](https://qm.qq.com/q/8UK5ecfDyw)**
+**[项目仓库](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop)** · **[下载安装包](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/latest)** · **[使用文档](docs/user/README.md)** · **[更新日志](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases)** · **[原上游社区 QQ 群](https://qm.qq.com/q/8UK5ecfDyw)**
 
 [界面预览](#界面预览) · [主要功能](#主要功能) · [安装与开始使用](#安装与开始使用) · [文档](#文档) · [参与开发](#参与开发)
 
@@ -47,7 +47,7 @@
 - **双协议端**：管理 [NapCatQQ](https://github.com/NapNeko/NapCatQQ) 和 [SnowLuma](https://github.com/SnowLuma/SnowLuma)，查看运行状态、登录状态与日志，编辑 OneBot 连接。
 - **本机与远端**：本机 Windows / Linux 原生运行；通过 SSH 管理远端 Linux，支持原生运行和 Docker 部署。
 - **组件安装**：在界面里安装、更新运行时与框架，查看依赖和任务进度；QQ 可单独安装一份，减少对日常使用的系统 QQ 的影响。
-- **运行监控**：查看主机 CPU、内存、磁盘及 Bot 指标，配置自动重启、掉线通知；远端可安装 [ncd-watch](https://napneko.github.io/NapCatQQ-Desktop/docs/watch/)，在 Desktop 退出后继续值守。
+- **运行监控**：查看主机 CPU、内存、磁盘及 Bot 指标，配置自动重启、掉线通知；远端可安装 [ncd-watch](docs/user/ncd-watch.md)，在 Desktop 退出后继续值守。
 
 | 运行位置            | NapCatQQ | SnowLuma |
 | :------------------ | :------: | :------: |
@@ -73,7 +73,7 @@ Desktop 客户端支持 Windows / Linux x64。Linux 本机原生 Bot 需要图�
 | Koishi              | 配置表单、插件树与连接管理               |
 | TRSS-Yunzai（云崽） | 实例、配置与 OneBot 对接                 |
 
-配置和运行面板按各框架能力提供，部分操作需要实例运行并能连接其 WebUI。应用端框架使用原生部署，可对接原生或 Docker Bot；跨机与容器对接按拓扑建立转发，可用方式以界面选项为准。见 [应用端使用指南](https://napneko.github.io/NapCatQQ-Desktop/docs/apps/)。
+配置和运行面板按各框架能力提供，部分操作需要实例运行并能连接其 WebUI。应用端框架使用原生部署，可对接原生或 Docker Bot；跨机与容器对接按拓扑建立转发，可用方式以界面选项为准。见 [应用端使用指南](docs/user/app-instances.md)。
 
 ### 聊天、媒体与截图
 
@@ -83,7 +83,7 @@ Desktop 客户端支持 Windows / Linux x64。Linux 本机原生 Bot 需要图�
 - **原生截图**：默认 `Ctrl+Alt+S`，支持框选、标注、撤销重做、复制、保存和双向滚动长截图。截图可加入聊天草稿，也可设置成只复制，完成后不拉起聊天窗口。
 - **账号托盘**：按账号开启后台接收、头像托盘和消息提醒；群聊可单独设免打扰。
 
-聊天与截图可以在「设置 → 功能」统一关闭。后台接收和账号托盘需按账号启用。见 [聊天与截图指南](https://napneko.github.io/NapCatQQ-Desktop/docs/chat/)。
+聊天与截图可以在「设置 → 功能」统一关闭。后台接收和账号托盘需按账号启用。见 [聊天与截图指南](docs/user/chat.md)。
 
 ### 调试与运维工具
 
@@ -98,7 +98,7 @@ Desktop 客户端支持 Windows / Linux x64。Linux 本机原生 Bot 需要图�
 
 ### 下载
 
-1. 打开 [最新 Desktop 发布页](https://github.com/NapNeko/NapCatQQ-Desktop/releases/latest)。
+1. 打开 [最新 Desktop 发布页](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/latest)。
 2. Windows 下载 `NapCatQQ-Desktop-<版本>-x64.msi`；Linux x64 下载 `.deb` 或 `.AppImage`。
 3. Windows 双击安装；Debian / Ubuntu 使用 `sudo apt install ./NapCatQQ-Desktop-<版本>-amd64.deb`，AppImage 添加执行权限后运行。
 
@@ -121,25 +121,25 @@ Linux 托盘需桌面环境提供 AppIndicator 支持（GNOME 可安装相应扩
 4. **启动并登录**：启动 Bot，按协议端提供的 WebUI 或 QQ 登录入口完成登录，查看卡片状态和日志。
 5. **按需扩展**：进入「聊天」，或在「应用端」创建实例并对接；接口问题可从 Bot 卡片进入调试台。
 
-完整步骤与常见问题见 [使用文档](https://napneko.github.io/NapCatQQ-Desktop/docs/)。
+完整步骤与常见问题见 [使用文档](docs/user/README.md)。
 
 ### 升级与备份
 
 Windows 可以直接安装新版 MSI 覆盖升级，也可从应用内检查更新；Linux 安装新版 deb 或替换 AppImage。升级前建议在「设置 → 数据」导出一份配置 ZIP。
 
-配置包不包含组件程序、插件程序、数据库和聊天消息记录，也不包含系统密钥库中的凭据；配置文件中已有的 token、API Key 等会随原文件保存。迁移到另一台机器时，仍需安装运行环境并核对路径。见 [备份与恢复](https://napneko.github.io/NapCatQQ-Desktop/docs/backup/)。
+配置包不包含组件程序、插件程序、数据库和聊天消息记录，也不包含系统密钥库中的凭据；配置文件中已有的 token、API Key 等会随原文件保存。迁移到另一台机器时，仍需安装运行环境并核对路径。见 [备份与恢复](docs/user/README.md#备份与恢复配置)。
 
 ## 文档
 
 | 要做什么                   | 从这里开始                                                        |
 | :------------------------- | :---------------------------------------------------------------- |
-| 了解功能、体验交互演示     | [项目官网](https://napneko.github.io/NapCatQQ-Desktop/)             |
-| 安装、创建 Bot、备份与排错 | [使用文档](https://napneko.github.io/NapCatQQ-Desktop/docs/)         |
-| 管理应用端与 OneBot 对接   | [应用端实例](https://napneko.github.io/NapCatQQ-Desktop/docs/apps/)  |
-| 聊天、群文件、截图与托盘   | [聊天与截图](https://napneko.github.io/NapCatQQ-Desktop/docs/chat/)  |
-| 部署远端 Linux             | [远端管理](https://napneko.github.io/NapCatQQ-Desktop/docs/remote-linux/) |
-| Desktop 关闭后继续远端值守 | [ncd-watch](https://napneko.github.io/NapCatQQ-Desktop/docs/watch/)   |
-| 查看版本更新               | [更新日志](https://napneko.github.io/NapCatQQ-Desktop/changelog/)    |
+| 了解项目与维护进展     | [项目仓库](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop)             |
+| 安装、创建 Bot、备份与排错 | [使用文档](docs/user/README.md)         |
+| 管理应用端与 OneBot 对接   | [应用端实例](docs/user/app-instances.md)  |
+| 聊天、群文件、截图与托盘   | [聊天与截图](docs/user/chat.md)  |
+| 部署远端 Linux             | [远端管理](docs/user/remote-linux.md) |
+| Desktop 关闭后继续远端值守 | [ncd-watch](docs/user/ncd-watch.md)   |
+| 查看版本更新               | [更新日志](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases)    |
 | 阅读或修改代码             | [贡献指南](CONTRIBUTING.md) · [代码地图](docs/context/codemap.md) |
 | 查找其他文档               | [文档索引](docs/README.md)                                        |
 
@@ -148,7 +148,7 @@ Windows 可以直接安装新版 MSI 覆盖升级，也可从应用内检查更�
 技术栈为 **Rust + Tauri 2 + React + TypeScript**，界面使用 Tailwind CSS 与 Radix UI。Windows / Linux 开发环境准备、检查命令、架构约定和 PR 说明见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ```powershell
-git clone https://github.com/NapNeko/NapCatQQ-Desktop.git
+git clone https://github.com/OTOHARiRiSA/NapCatQQ-Desktop.git
 cd NapCatQQ-Desktop
 pnpm.cmd install --frozen-lockfile
 pnpm.cmd run tauri:dev
@@ -156,17 +156,19 @@ pnpm.cmd run tauri:dev
 
 Linux 使用 `pnpm` 执行同样的命令。只看界面可运行 `pnpm.cmd run dev`，打开 `http://localhost:1420`。浏览器预览使用演示数据，真实 Bot、SSH、原生截图和终端需在 Tauri 应用中验证。
 
-当前维护主线为 `main`；旧 Python / PySide6 实现保留在 [`v1`](https://github.com/NapNeko/NapCatQQ-Desktop/tree/v1) 分支。
+本仓库独立维护，主线为 `main`。旧 Python / PySide6 实现归档在原上游的 [`v1`](https://github.com/NapNeko/NapCatQQ-Desktop/tree/v1) 分支。
 
 ## 反馈与社区
 
-- **问题与建议**：[GitHub Issues](https://github.com/NapNeko/NapCatQQ-Desktop/issues)。请附 Desktop 版本、协议端版本、运行方式、复现步骤和相关日志；贴出前隐藏 token、密码及密钥。
-- **交流**：[加入 QQ 群](https://qm.qq.com/q/8UK5ecfDyw)。
+- **问题与建议**：[GitHub Issues](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/issues)。请附 Desktop 版本、协议端版本、运行方式、复现步骤和相关日志；贴出前隐藏 token、密码及密钥。
+- **交流**：[原上游社区 QQ 群](https://qm.qq.com/q/8UK5ecfDyw)。
 - **协议端文档**：[NapCat 文档](https://napneko.github.io/) · [SnowLuma](https://github.com/SnowLuma/SnowLuma)。
 
 ## 致谢
 
 感谢 [NapCatQQ](https://github.com/NapNeko/NapCatQQ)、[SnowLuma](https://github.com/SnowLuma/SnowLuma)，以及 Tauri、Rust、React 和各应用端框架的开发者，也感谢提交 Issue、PR 和参与测试的朋友。
+
+原上游贡献者：
 
 <a href="https://github.com/NapNeko/NapCatQQ-Desktop/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=NapNeko/NapCatQQ-Desktop" alt="项目贡献者" />

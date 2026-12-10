@@ -6,10 +6,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        提交前请先搜索 [已有 Issues](https://github.com/NapNeko/NapCatQQ-Desktop/issues?q=is%3Aissue)，并尽量使用 [最新正式版](https://github.com/NapNeko/NapCatQQ-Desktop/releases/latest) 复现。无法升级时，请说明原因。
+        提交前请先搜索 [已有 Issues](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/issues?q=is%3Aissue)，并尽量使用 [最新正式版](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/latest) 复现。无法升级时，请说明原因。
 
         日志、截图和配置片段请先隐藏 token、密码、API Key 与私人消息，不要上传完整配置备份包。
-        使用问题可先查阅 [用户文档](https://github.com/NapNeko/NapCatQQ-Desktop/blob/main/docs/user/README.md)。
+        使用问题可先查阅 [用户文档](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/blob/main/docs/user/README.md)。
 
   - type: checkboxes
     id: preflight
