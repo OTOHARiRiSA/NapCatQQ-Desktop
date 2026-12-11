@@ -3,7 +3,7 @@
 - **生效日期 / Effective date:** 2026-07-12
 - **版本 / Version:** 1.3
 - **许可方 / Licensor:** NapNeko 社区及 NapCatQQ Desktop 维护者（下称「维护者」；非单一商事主体时，指实际发布本软件发行包的个人或组织）
-- **联系方式:** 项目 GitHub 仓库 Issues（`https://github.com/NapNeko/NapCatQQ-Desktop`）
+- **联系方式:** 项目 GitHub 仓库 Issues（`https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/issues`）
 
 > **重要提示（请仔细阅读）**  
 > 本协议以中文订立。您下载、安装、运行、复制或以其他方式使用本软件，即表示您已阅读、理解并同意受本协议约束。  

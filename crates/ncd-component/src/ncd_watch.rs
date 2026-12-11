@@ -19,7 +19,7 @@ use crate::types::{ComponentId, DetectedVersion, LaunchArgs, VerifyReport};
 const INSTALL_DIR_NAME: &str = "ncd-watch";
 const BIN_NAME: &str = "ncd-watch";
 /// 与 GitHub Release asset / workflow 命名一致
-const RELEASE_REPO: &str = "NapNeko/NapCatQQ-Desktop";
+const RELEASE_REPO: &str = "OTOHARiRiSA/NapCatQQ-Desktop";
 
 /// 远端 ncd-watch 可执行文件的位置：`root` 给了就用它（远端库存里选的目录），否则 `$HOME/ncd-watch`。
 /// 和组件自己的 `bin_path` 同一套布局；Desktop 心跳拿它判断这台机装没装
@@ -744,7 +744,7 @@ mod tests {
         let url = ncd_watch_release_download_url_for_tag("watch-v0.2.0", Arch::Aarch64).unwrap();
         assert_eq!(
             url,
-            "https://github.com/NapNeko/NapCatQQ-Desktop/releases/download/watch-v0.2.0/ncd-watch-0.2.0-aarch64-unknown-linux-musl"
+            "https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/download/watch-v0.2.0/ncd-watch-0.2.0-aarch64-unknown-linux-musl"
         );
         assert_eq!(ncd_watch_version_from_tag("watch-v0.2.0"), "0.2.0");
         assert_eq!(

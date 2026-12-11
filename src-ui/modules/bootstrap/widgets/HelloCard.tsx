@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { AlertTriangle, Server, ThumbsUp } from 'lucide-react';
+import { APP_GITHUB_URL } from '../../../core/domain/app-meta';
 import { Card } from '../../../shared/ui';
 import { Counter } from '../../../shared/ui/motion';
 import { usePreferences } from '../../../hooks/preferences/usePreferences';
@@ -148,7 +149,7 @@ export const HelloCard: React.FC<HelloCardProps> = ({
 
                     <button
                         type="button"
-                        onClick={() => openExternal('https://github.com/NapNeko/NapCatQQ-Desktop')}
+                        onClick={() => openExternal(APP_GITHUB_URL)}
                         className="inline-flex items-center gap-1 text-[var(--text-hero-accent)] hover:underline cursor-pointer select-none"
                     >
                         <ThumbsUp size={12} strokeWidth={2} />

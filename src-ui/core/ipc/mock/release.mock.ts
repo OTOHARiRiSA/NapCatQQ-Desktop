@@ -50,7 +50,7 @@ export const mockReleaseSnapshot: ReleaseSnapshot = {
         version: '3.0.0',
         tag: 'v3.0.0',
         published_at: BigInt(NOW - 86400),
-        html_url: 'https://github.com/NapNeko/NapCatQQ-Desktop/releases/tag/v3.0.0',
+        html_url: 'https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/tag/v3.0.0',
         release_notes: [
             '## NapCatQQ Desktop v3.0.0',
             '',
@@ -69,7 +69,7 @@ export const mockReleaseSnapshot: ReleaseSnapshot = {
         version: '0.2.0',
         tag: 'watch-v0.2.0',
         published_at: BigInt(NOW - 86400 * 2),
-        html_url: 'https://github.com/NapNeko/NapCatQQ-Desktop/releases/tag/watch-v0.2.0',
+        html_url: 'https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/tag/watch-v0.2.0',
         release_notes: [
             '## ncd-watch 0.2.0',
             '',

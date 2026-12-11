@@ -12,8 +12,8 @@ export const APP_PRODUCT_NAME = 'NapCatQQ Desktop';
 /** 开源许可证 SPDX 标识。 */
 export const APP_LICENSE_SPDX = 'GPL-3.0';
 
-/** 上游 GitHub 仓库（owner/repo）。 */
-export const APP_GITHUB_REPO = 'NapNeko/NapCatQQ-Desktop';
+/** 本项目 GitHub 仓库（owner/repo）。 */
+export const APP_GITHUB_REPO = 'OTOHARiRiSA/NapCatQQ-Desktop';
 
 /** 仓库主页。 */
 export const APP_GITHUB_URL = `https://github.com/${APP_GITHUB_REPO}`;

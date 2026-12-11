@@ -115,3 +115,11 @@ pnpm run release -- 3.1.2 --yes --push
 - 分类标题自动补 emoji（✨ 新增 / 🐛 修复 / ⚡ 改进 / 🔒 安全 / 📌 说明），`#123` 转成 issue 链接。条目建议用 `**领域** — 描述` 开头（如 `**AstrBot**`、`**NapCat**`、`**应用端**`）。
 - 下载块夹在 `<!-- ncd-release-notes: download -->` 和 `/download` 之间，页脚前有 `<!-- ncd-release-notes: footer -->`；应用内「更新日志」跳过这两部分。
 - 手动 `workflow_dispatch` 默认仍可出 draft release，便于在 GitHub 上再改一版。
+
+## 独立仓库首次发布
+
+- 在 Actions 中运行 `CI` 的 `full`。要一起验证 Windows MSI、Linux deb / AppImage、校验和及发布正文，可手动运行 `Release Desktop`，勾选 `run_gates` 和 `dry_run`，版本留空即可使用当前产品版本。
+- 推送 `vX.Y.Z` 标签会正式发布 Desktop。推送 `watch-vX.Y.Z` 标签会发布 x86_64 和 aarch64 两个 musl 二进制。首次试发 watch 时可手动填写版本并勾选 `draft`，Latest 标记留给 Desktop。
+- GitHub 自动提供 `GITHUB_TOKEN`。仓库或组织须允许工作流使用所列 Actions，并允许发布任务取得 `contents: write`。标签受保护时，推送者须有创建相应标签的权限。
+- 直连 GitHub 的构建无需自定义 Secret。使用自建中转时，在仓库 Actions Variables 中配置 `NCD_PROXY_BASE_URL`，在 Actions Secrets 中配置 `NCD_PROXY_SECRET`（兼容旧名 `NCD_PROXY_SHARED_SECRET`）。Worker 的 `/v1/release/ncd` 与 `/v1/release/ncd-watch` 应分别返回本仓库的 Desktop 与 watch 发布。此 HMAC 密钥随客户端编译，仅用于中转请求。
+- Windows 自更新从本仓库下载 MSI，GitHub 提供资产摘要时校验 SHA-256。Linux 从发布页安装。两个发布流程都生成 `SHA256SUMS`。现有构建未配置 Authenticode 或 Tauri updater 签名。已安装的上游版本仍查询上游，迁移时需手动安装一次本仓库的发行包。

@@ -1,6 +1,6 @@
 # NapCatQQ Desktop 文档
 
-[项目首页](../README.md) · [下载安装包](https://github.com/NapNeko/NapCatQQ-Desktop/releases/latest) · [更新日志](https://github.com/NapNeko/NapCatQQ-Desktop/releases)
+[项目首页](../README.md) · [下载安装包](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/latest) · [更新日志](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases)
 
 ## 使用 Desktop
 
@@ -27,7 +27,7 @@
 | 查阅历史问题与约束              | [开发经验](context/lessons.md)          |
 | 编写和预览发布说明              | [发版说明维护](releases/README.md)      |
 
-完整版本更新以 [GitHub Releases](https://github.com/NapNeko/NapCatQQ-Desktop/releases) 为准。`docs/releases/` 保存各版策展正文，`v*.*.*` 对应 Desktop，`watch-v*` 对应远端监控组件。
+完整版本更新以 [GitHub Releases](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases) 为准。`docs/releases/` 保存各版策展正文，`v*.*.*` 对应 Desktop，`watch-v*` 对应远端监控组件。
 
 ## 文档维护
 

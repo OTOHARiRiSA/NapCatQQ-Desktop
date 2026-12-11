@@ -20,6 +20,13 @@ on:
         required: false
         default: ""
         type: string
+    secrets:
+      NCD_PROXY_SECRET:
+        description: "可选的自建中转 HMAC 密钥"
+        required: false
+      NCD_PROXY_SHARED_SECRET:
+        description: "自建中转 HMAC 密钥的旧名称"
+        required: false
     outputs:
       version:
         description: "带 v 前缀的版本号"
@@ -126,9 +133,11 @@ jobs:
 
       - name: Resolve version
         id: resolve_version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         shell: pwsh
         run: |
-          $inputVersion = "${{ inputs.version }}"
+          $inputVersion = $env:INPUT_VERSION
 
           if ($inputVersion) {
             $version = $inputVersion
@@ -153,6 +162,8 @@ jobs:
           }
 
           $plain = $version -replace "^v", ""
+          $packageVersion = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          if ($plain -cne $packageVersion) { throw "Requested MSI version $plain differs from package.json ($packageVersion)" }
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "VERSION_PLAIN=$plain" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "Resolved version: $version"
@@ -162,11 +173,11 @@ jobs:
 
       # 中转代理编译期注入(ncd-network/build.rs)。
       # 仓库 secrets 历史名是 NCD_PROXY_SHARED_SECRET;build.rs 同时认 NCD_PROXY_SECRET。
-      # BASE_URL 非机密,与 .env.example 一致;若以后要换域名可改成 vars.NCD_PROXY_BASE_URL。
+      # 仅在配置自建代理时注入 URL 和密钥。
       - name: Check proxy build env
         shell: pwsh
         env:
-          NCD_PROXY_BASE_URL: ${{ vars.NCD_PROXY_BASE_URL || 'https://napcat-desktop.aqiaoyo.top' }}
+          NCD_PROXY_BASE_URL: ${{ vars.NCD_PROXY_BASE_URL }}
           NCD_PROXY_SECRET: ${{ secrets.NCD_PROXY_SECRET }}
           NCD_PROXY_SHARED_SECRET: ${{ secrets.NCD_PROXY_SHARED_SECRET }}
         run: |
@@ -191,7 +202,7 @@ jobs:
 
       - name: Build Tauri MSI
         env:
-          NCD_PROXY_BASE_URL: ${{ vars.NCD_PROXY_BASE_URL || 'https://napcat-desktop.aqiaoyo.top' }}
+          NCD_PROXY_BASE_URL: ${{ vars.NCD_PROXY_BASE_URL }}
           # 首选新名;空则 build.rs 回退 SHARED_SECRET
           NCD_PROXY_SECRET: ${{ secrets.NCD_PROXY_SECRET }}
           NCD_PROXY_SHARED_SECRET: ${{ secrets.NCD_PROXY_SHARED_SECRET }}
@@ -274,9 +285,11 @@ jobs:
 
       - name: Resolve artifact name
         id: resolve_artifact
+        env:
+          INPUT_NAME: ${{ inputs.upload_artifact_name }}
         shell: pwsh
         run: |
-          $artifactName = "${{ inputs.upload_artifact_name }}"
+          $artifactName = $env:INPUT_NAME
           if (-not $artifactName) {
             $artifactName = "windows-msi-${{ steps.resolve_version.outputs.VERSION_PLAIN }}"
           }

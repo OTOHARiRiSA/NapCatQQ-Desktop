@@ -21,7 +21,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -42,15 +42,16 @@ jobs:
 
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          input_version="${{ inputs.version }}"
 
-          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == refs/tags/* ]]; then
-            raw="${{ github.ref_name }}"
-          elif [[ -n "${input_version}" ]]; then
-            raw="${input_version}"
+          if [[ -n "$INPUT_VERSION" ]]; then
+            raw="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            raw="$GITHUB_REF_NAME"
           else
             raw="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)"
             if [[ -z "${raw}" ]]; then
@@ -62,12 +63,21 @@ jobs:
           # 允许 watch-v1.2.3 / v1.2.3 / 1.2.3
           plain="${raw#watch-}"
           plain="${plain#v}"
-          if [[ -z "${plain}" ]]; then
-            echo "解析出的版本号为空: raw=${raw}" >&2
+          if [[ ! "$plain" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "版本号必须为 X.Y.Z: $raw" >&2
+            exit 1
+          fi
+
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "watch-v$plain" ]]; then
+            echo "请选择对应的发布标签或从分支运行" >&2
             exit 1
           fi
 
           tag_name="watch-v${plain}"
+          if git show-ref --verify --quiet "refs/tags/$tag_name" && [[ "$(git rev-parse "refs/tags/$tag_name^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+            echo "标签 $tag_name 已指向其他提交" >&2
+            exit 1
+          fi
           echo "VERSION=v${plain}" >> "$GITHUB_OUTPUT"
           echo "VERSION_PLAIN=${plain}" >> "$GITHUB_OUTPUT"
           echo "TAG_NAME=${tag_name}" >> "$GITHUB_OUTPUT"
@@ -142,6 +152,8 @@ jobs:
           if-no-files-found: error
 
   publish:
+    permissions:
+      contents: write
     needs:
       - resolve
       - build
@@ -203,6 +215,7 @@ jobs:
           draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ needs.resolve.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
           name: ncd-watch ${{ needs.resolve.outputs.version_plain }}
           body_path: ${{ steps.notes.outputs.NOTES_PATH }}
           # 仓库首页的 Latest 留给 Desktop。API 默认会把新发布的正式版设成 Latest,

@@ -42,7 +42,7 @@ pub const MAIN_EXE_NAME: &str = "NapCatQQ-Desktop.exe";
 const MINIMUM_MSI_SIZE_BYTES: u64 = 1024 * 1024;
 /// 仅允许本仓库 GitHub Releases 下载路径，防止 IPC 篡改 download_url。
 const TRUSTED_RELEASE_HOST: &str = "github.com";
-const TRUSTED_RELEASE_OWNER: &str = "NapNeko";
+const TRUSTED_RELEASE_OWNER: &str = "OTOHARiRiSA";
 const TRUSTED_RELEASE_REPO: &str = "NapCatQQ-Desktop";
 
 /// 去掉 v/V 前缀，便于版本字符串比较。
@@ -90,7 +90,7 @@ pub fn is_trusted_desktop_msi_url(url: &str) -> bool {
         Some(s) => s.filter(|p| !p.is_empty()).collect(),
         None => return false,
     };
-    // /NapNeko/NapCatQQ-Desktop/releases/download/<tag>/<file.msi>
+    // /OTOHARiRiSA/NapCatQQ-Desktop/releases/download/<tag>/<file.msi>
     match segments.as_slice() {
         [owner, repo, "releases", "download", tag, file]
             if *owner == TRUSTED_RELEASE_OWNER
@@ -982,7 +982,7 @@ mod tests {
             tag: format!("v{version}"),
             published_at: 1_700_000_000,
             html_url: format!(
-                "https://github.com/NapNeko/NapCatQQ-Desktop/releases/tag/v{version}"
+                "https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/tag/v{version}"
             ),
             release_notes: "notes".into(),
             assets: assets
@@ -1030,7 +1030,7 @@ mod tests {
         #[cfg(not(windows))]
         assert_eq!(
             u.download_url,
-            "https://github.com/NapNeko/NapCatQQ-Desktop/releases/tag/v3.1.0"
+            "https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/tag/v3.1.0"
         );
         assert!(u.signature.is_empty());
         assert!(u.content_sha256.is_empty());
@@ -1066,26 +1066,26 @@ mod tests {
     #[test]
     fn trusted_url_accepts_github_release_msi() {
         assert!(is_trusted_desktop_msi_url(
-            "https://github.com/NapNeko/NapCatQQ-Desktop/releases/download/v3.0.1/NapCatQQ-Desktop-3.0.1-x64.msi"
+            "https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/download/v3.0.1/NapCatQQ-Desktop-3.0.1-x64.msi"
         ));
         assert!(is_trusted_desktop_msi_url(
-            "https://github.com/NapNeko/NapCatQQ-Desktop/releases/download/v3.0.1/NapCatQQ-Desktop-x64.msi"
+            "https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/download/v3.0.1/NapCatQQ-Desktop-x64.msi"
         ));
     }
 
     #[test]
     fn trusted_url_rejects_foreign_host_or_path() {
         assert!(!is_trusted_desktop_msi_url(
-            "https://evil.example/NapNeko/NapCatQQ-Desktop/releases/download/v1/x.msi"
+            "https://evil.example/OTOHARiRiSA/NapCatQQ-Desktop/releases/download/v1/x.msi"
         ));
         assert!(!is_trusted_desktop_msi_url(
-            "http://github.com/NapNeko/NapCatQQ-Desktop/releases/download/v1/NapCatQQ-Desktop-x64.msi"
+            "http://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/download/v1/NapCatQQ-Desktop-x64.msi"
         ));
         assert!(!is_trusted_desktop_msi_url(
-            "https://github.com/other/NapCatQQ-Desktop/releases/download/v1/NapCatQQ-Desktop-x64.msi"
+            "https://github.com/NapNeko/NapCatQQ-Desktop/releases/download/v1/NapCatQQ-Desktop-x64.msi"
         ));
         assert!(!is_trusted_desktop_msi_url(
-            "https://github.com/NapNeko/NapCatQQ-Desktop/releases/download/v1/readme.txt"
+            "https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/download/v1/readme.txt"
         ));
     }
 

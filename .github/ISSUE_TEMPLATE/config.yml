@@ -4,10 +4,10 @@ blank_issues_enabled: false
 
 contact_links:
   - name: 下载与更新
-    url: https://github.com/NapNeko/NapCatQQ-Desktop/releases/latest
+    url: https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/releases/latest
     about: 下载最新 Windows 桌面安装包；watch-v* 为远端监控组件，需单独更新
   - name: 用户说明
-    url: https://github.com/NapNeko/NapCatQQ-Desktop/blob/main/docs/user/README.md
+    url: https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/blob/main/docs/user/README.md
     about: Bot、应用端、聊天截图、远端管理、MCP、迁移与备份等使用说明
   - name: NapCat 文档
     url: https://napneko.github.io/

@@ -1,6 +1,6 @@
 # 参与 NapCatQQ Desktop 开发
 
-欢迎修复问题、改进体验和补充文档。开始前先读 [代码地图](docs/context/codemap.md)，找到对应功能的入口；较大的行为变更建议先在 [Issue](https://github.com/NapNeko/NapCatQQ-Desktop/issues) 里说明使用场景和预期。
+欢迎修复问题、改进体验和补充文档。开始前先读 [代码地图](docs/context/codemap.md)，找到对应功能的入口；较大的行为变更建议先在 [Issue](https://github.com/OTOHARiRiSA/NapCatQQ-Desktop/issues) 里说明使用场景和预期。
 
 ## Windows 开发环境
 
@@ -16,7 +16,7 @@
 Build Tools、WebView2 和 Rust 的安装步骤见 [Tauri 官方 Windows 环境说明](https://v2.tauri.app/start/prerequisites/#windows)。正式 MSI 构建与 Windows 专属行为请在 Windows 上验证。
 
 ```powershell
-git clone https://github.com/NapNeko/NapCatQQ-Desktop.git
+git clone https://github.com/OTOHARiRiSA/NapCatQQ-Desktop.git
 cd NapCatQQ-Desktop
 pnpm.cmd install --frozen-lockfile
 pnpm.cmd run tauri:dev
