@@ -38,11 +38,6 @@ const CACHE_DIR_NAME: &str = "cache";
 /// (DNS + TLS + 收完整 JSON)legacy Python 各调用点为 5/10/15/20s,取中位偏上
 const HTTP_TIMEOUT_SECS: u64 = 15;
 
-const NAPCAT_RELEASES_URL: &str = "https://api.github.com/repos/NapNeko/NapCatQQ/releases/latest";
-// SnowLuma 上游 owner/repo(用户确认)仓库尚未正式 release 时返回 404 走 None
-// 回落,不影响整体 snapshot 返回
-const SNOWLUMA_RELEASES_URL: &str =
-    "https://api.github.com/repos/SnowLuma/SnowLuma/releases/latest";
 /// 同仓 Desktop + watch 共用;list 后按 tag 前缀分流,避免 watch-v* 污染 latest
 const DESKTOP_RELEASES_LIST_URL: &str =
     "https://api.github.com/repos/OTOHARiRiSA/NapCatQQ-Desktop/releases?per_page=30";
@@ -115,21 +110,7 @@ pub async fn fetch_release_snapshot(
         "开始拉取远端版本快照（proxy_configured={proxy_configured}, pat={has_token}）"
     );
 
-    let (napcat, snowluma, desktop, ncd_watch, qq_linux, qq_windows) = tokio::join!(
-        fetch_one(
-            &client,
-            ReleaseAlias::Napcat,
-            GithubSource::Latest(NAPCAT_RELEASES_URL),
-            github_api_mode,
-            token,
-        ),
-        fetch_one(
-            &client,
-            ReleaseAlias::Snowluma,
-            GithubSource::Latest(SNOWLUMA_RELEASES_URL),
-            github_api_mode,
-            token,
-        ),
+    let (desktop, ncd_watch, qq_linux, qq_windows) = tokio::join!(
         fetch_one(
             &client,
             ReleaseAlias::Ncd,
@@ -155,8 +136,6 @@ pub async fn fetch_release_snapshot(
     );
 
     let failed: Vec<&str> = [
-        (napcat.is_none(), "NapCat"),
-        (snowluma.is_none(), "SnowLuma"),
         (desktop.is_none(), "Desktop"),
         (ncd_watch.is_none(), "ncd-watch"),
         (qq_linux.is_none(), "QQ-Linux"),
@@ -180,8 +159,8 @@ pub async fn fetch_release_snapshot(
     }
 
     let snapshot = ReleaseSnapshot {
-        napcat_latest: napcat,
-        snowluma_latest: snowluma,
+        napcat_latest: None,
+        snowluma_latest: None,
         desktop_latest: desktop,
         ncd_watch_latest: ncd_watch,
         qq_linux_latest: qq_linux,
@@ -256,6 +235,7 @@ struct GhAssetDto {
 /// GitHub 直连源:latest 单条,或 list 后按 tag 前缀挑
 #[derive(Clone, Copy, Debug)]
 enum GithubSource<'a> {
+    #[allow(dead_code)]
     Latest(&'a str),
     ListFiltered {
         list_url: &'a str,

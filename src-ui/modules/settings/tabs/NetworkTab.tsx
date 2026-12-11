@@ -266,6 +266,40 @@ export function NetworkTab({ draft, patchDraft, saving = false }: Props) {
                 </SettingsSection>
 
                 <SettingsSection
+                    title="协议端自定义下载地址"
+                    description="原有公开分发渠道已停用，安装或更新 NapCat / SnowLuma 时优先使用此处配置的下载地址；也可在安装时临时指定或导入本地压缩包。"
+                >
+                    <FieldRow label="NapCat 下载地址">
+                        <TextField
+                            className="w-72 max-w-full"
+                            aria-label="NapCat 下载地址"
+                            value={network.napcatDownloadUrl}
+                            onValueChange={(napcatDownloadUrl) =>
+                                patchNetwork({ napcatDownloadUrl })
+                            }
+                            placeholder="https://example.com/NapCat.Shell.zip"
+                            error={errors.napcatDownloadUrl}
+                            hint="留空则每次安装或更新时手动指定或导入本地压缩包"
+                            spellCheck={false}
+                        />
+                    </FieldRow>
+                    <FieldRow label="SnowLuma 下载地址">
+                        <TextField
+                            className="w-72 max-w-full"
+                            aria-label="SnowLuma 下载地址"
+                            value={network.snowlumaDownloadUrl}
+                            onValueChange={(snowlumaDownloadUrl) =>
+                                patchNetwork({ snowlumaDownloadUrl })
+                            }
+                            placeholder="https://example.com/SnowLuma.tar.gz"
+                            error={errors.snowlumaDownloadUrl}
+                            hint="填写对应平台和包类型的压缩包直链"
+                            spellCheck={false}
+                        />
+                    </FieldRow>
+                </SettingsSection>
+
+                <SettingsSection
                     title="Python 框架安装"
                     description="保存后用于新安装任务。远端 uv 使用服务器自身的网络；上游锁文件与显式指定的包源保持原有语义。"
                 >

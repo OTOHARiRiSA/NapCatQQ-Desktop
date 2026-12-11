@@ -50,9 +50,10 @@ pub struct SnowLumaComponent {
     pub workspace_dir: HostPath,
     /// framework 解压根(默认 <workspace>/snowluma)
     pub snowluma_dir: HostPath,
-    /// GitHub release URL(直连形式),如
-    /// https://github.com/SnowLuma/SnowLuma/releases/download/v1.14.13/SnowLuma-v1.14.13-linux-x64.tar.gz
+    /// 自定义下载地址（如用户自建分发链接）
     pub framework_url: String,
+    /// 本机预选的本地安装包路径（优先于网络下载）
+    pub local_archive: Option<std::path::PathBuf>,
     /// 为空时使用 Desktop 的下载线路设置。
     pub mirror_prefixes: Vec<String>,
     /// 期望 SHA256(可选)
@@ -86,6 +87,7 @@ impl SnowLumaComponent {
             workspace_dir,
             snowluma_dir,
             framework_url: framework_url.into(),
+            local_archive: None,
             mirror_prefixes: Vec::new(),
             expected_sha256: None,
             preloaded_tarball: None,
@@ -108,19 +110,11 @@ impl SnowLumaComponent {
         package: SnowLumaLinuxPackage,
     ) -> Self {
         let tag_str = tag.into();
-        let asset_suffix = match package {
-            SnowLumaLinuxPackage::Full => "-win-x64.zip",
-            SnowLumaLinuxPackage::Lite => "-win-x64-lite.zip",
-        };
-        let url = format!(
-            "https://github.com/SnowLuma/SnowLuma/releases/download/{tag}/SnowLuma-{tag}{suffix}",
-            tag = tag_str,
-            suffix = asset_suffix
-        );
         Self {
             workspace_dir: install_dir.clone(),
             snowluma_dir: install_dir,
-            framework_url: url,
+            framework_url: String::new(),
+            local_archive: None,
             mirror_prefixes: Vec::new(),
             expected_sha256: None,
             preloaded_tarball: None,
@@ -133,6 +127,16 @@ impl SnowLumaComponent {
             },
             extra_detect_dirs: Vec::new(),
         }
+    }
+
+    pub fn with_framework_url(mut self, url: impl Into<String>) -> Self {
+        self.framework_url = url.into().trim().to_string();
+        self
+    }
+
+    pub fn with_local_archive(mut self, path: impl Into<std::path::PathBuf>) -> Self {
+        self.local_archive = Some(path.into());
+        self
     }
 
     pub fn with_package(mut self, package: SnowLumaLinuxPackage) -> Self {
@@ -207,7 +211,7 @@ impl SnowLumaComponent {
             id: ComponentId::SnowLuma,
             display_name: "SnowLuma".to_string(),
             description: "带 QQ 窗口的协议端".to_string(),
-            repo_url: Some("https://github.com/SnowLuma/SnowLuma".to_string()),
+            repo_url: None,
             supported_targets: vec![
                 crate::types::SupportedTarget::new(Os::Windows, Locality::Local),
                 crate::types::SupportedTarget::new(Os::Windows, Locality::Remote),
@@ -460,11 +464,19 @@ impl SnowLumaComponent {
         host.create_dir_all(&self.workspace_dir).await?;
         host.create_dir_all(&self.snowluma_dir).await?;
 
-        // tarball 在远端的目标路径(优先用 preloaded,否则放 workspace_dir 下)
+        // tarball 在远端的目标路径(优先用 preloaded/local_archive,否则按 framework_url 命名)
         let archive_filename = self
-            .framework_url
-            .rsplit('/')
-            .next()
+            .local_archive
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                self.framework_url
+                    .rsplit('/')
+                    .next()
+                    .filter(|s| !s.is_empty())
+            })
             .unwrap_or("snowluma.tar.gz");
         let remote_archive = self.workspace_dir.join(archive_filename);
         ctx.info(format!(
@@ -473,7 +485,7 @@ impl SnowLumaComponent {
         ))
         .await;
 
-        // Step 1:获取 tarball(优先 preloaded,fallback 到镜像下载)
+        // Step 1:获取 tarball(优先 local_archive / preloaded,其次自定义下载地址)
         ctx.emit(ProgressKind::StepBegin {
             step: 1,
             message: "obtain framework tarball".into(),
@@ -481,7 +493,20 @@ impl SnowLumaComponent {
         .await;
 
         let mut have_archive = false;
-        if let Some(preloaded) = &self.preloaded_tarball {
+        if let Some(local_src) = &self.local_archive {
+            if !local_src.is_file() {
+                return Err(ActionError::InvalidConfig {
+                    reason: format!("本地 SnowLuma 安装包不存在: {}", local_src.display()),
+                });
+            }
+            verify_gzip_magic(local_src)
+                .await
+                .map_err(|reason| ActionError::install_step("verify_local_archive", reason))?;
+            ctx.info(format!("使用本地 SnowLuma 安装包: {}", local_src.display()))
+                .await;
+            host.upload(local_src, &remote_archive).await?;
+            have_archive = true;
+        } else if let Some(preloaded) = &self.preloaded_tarball {
             if host.exists(preloaded).await? {
                 ctx.info(format!("reusing preloaded tarball: {preloaded}"))
                     .await;
@@ -510,7 +535,12 @@ impl SnowLumaComponent {
         }
 
         if !have_archive {
-            // 走镜像 fallback:本机下载 → 上传
+            if self.framework_url.trim().is_empty() {
+                return Err(ActionError::InvalidConfig {
+                    reason: "未配置 SnowLuma 下载地址，也未选择本地安装包。请填写自定义下载地址或导入本地压缩包。".into(),
+                });
+            }
+            // 走自定义地址下载 → 上传
             let helper = DownloadHelper::new()?;
             let local_tmp = ctx.download_path(format!(
                 "ncd-snowluma-{}-{}.tar.gz",
@@ -754,16 +784,11 @@ impl SnowLumaComponent {
         if remote_windows {
             crate::windows_install::recover(host, &self.snowluma_dir).await?;
         }
-        let tag = self.windows_tag.as_deref().ok_or_else(|| {
-            ActionError::install_step(
-                "snowluma_windows_install",
-                "missing release tag; 调用方应用 SnowLumaComponent::for_windows(install_dir, tag) 提供 tag",
-            )
-        })?;
+        let tag_label = self.windows_tag.as_deref().unwrap_or("custom");
 
         ctx.emit(ProgressKind::Started { total_steps: 5 }).await;
         ctx.info(format!(
-            "准备安装 Windows SnowLuma {tag} 到 {}",
+            "准备安装 Windows SnowLuma {tag_label} 到 {}",
             self.snowluma_dir.as_posix()
         ))
         .await;
@@ -787,14 +812,13 @@ impl SnowLumaComponent {
         let _ = host.remove_dir_all(&stage_dir).await;
         host.create_dir_all(&stage_dir).await?;
 
-        // Step 1:下载 zip(镜像 fallback)
+        // Step 1:获取 zip(优先本地导入包，其次自定义下载地址)
         ctx.emit(ProgressKind::StepBegin {
             step: 1,
-            message: format!("download SnowLuma-{tag}-win-x64.zip"),
+            message: "obtain SnowLuma package".into(),
         })
         .await;
 
-        let helper = DownloadHelper::new()?;
         let local_tmp = ctx.download_path(format!(
             "ncd-snowluma-win-{}-{}.zip",
             std::process::id(),
@@ -804,24 +828,58 @@ impl SnowLumaComponent {
                 .unwrap_or(0)
         ))?;
 
-        let mirrors = self.mirror_urls();
-        ctx.info(format!(
-            "准备下载 SnowLuma zip，候选镜像 {} 个",
-            mirrors.len()
-        ))
-        .await;
-        if let Err(e) = helper
-            .download_with_mirrors(
-                &mirrors,
-                &local_tmp,
-                self.expected_sha256.as_deref(),
-                ctx,
-                1,
-            )
-            .await
-        {
-            let _ = host.remove_dir_all(&stage_dir).await;
-            return Err(e);
+        if let Some(local_src) = &self.local_archive {
+            if !local_src.is_file() {
+                let _ = host.remove_dir_all(&stage_dir).await;
+                return Err(ActionError::InvalidConfig {
+                    reason: format!("本地 SnowLuma 安装包不存在: {}", local_src.display()),
+                });
+            }
+            let head = tokio::fs::read(local_src)
+                .await
+                .map_err(|e| ActionError::install_step("read_local_archive", format!("{e}")))?;
+            if head.len() < 4 || &head[..2] != b"PK" {
+                let _ = host.remove_dir_all(&stage_dir).await;
+                return Err(ActionError::install_step(
+                    "verify_local_archive",
+                    "所选本地文件不是有效的 ZIP 压缩包",
+                ));
+            }
+            if let Some(parent) = local_tmp.parent() {
+                let _ = tokio::fs::create_dir_all(parent).await;
+            }
+            tokio::fs::copy(local_src, &local_tmp)
+                .await
+                .map_err(|e| ActionError::install_step("copy_local_archive", format!("{e}")))?;
+            ctx.info(format!("已使用本地 SnowLuma 安装包: {}", local_src.display()))
+                .await;
+        } else {
+            if self.framework_url.trim().is_empty() {
+                let _ = host.remove_dir_all(&stage_dir).await;
+                return Err(ActionError::InvalidConfig {
+                    reason: "未配置 SnowLuma 下载地址，也未选择本地安装包。请填写自定义下载地址或导入本地压缩包。".into(),
+                });
+            }
+            let helper = DownloadHelper::new()?;
+            let mirrors = self.mirror_urls();
+            ctx.info(format!(
+                "准备从自定义地址下载 SnowLuma zip，候选线路 {} 个",
+                mirrors.len()
+            ))
+            .await;
+            if let Err(e) = helper
+                .download_with_mirrors(
+                    &mirrors,
+                    &local_tmp,
+                    self.expected_sha256.as_deref(),
+                    ctx,
+                    1,
+                )
+                .await
+            {
+                let _ = host.remove_dir_all(&stage_dir).await;
+                return Err(e);
+            }
         }
         ctx.emit(ProgressKind::StepEnd { step: 1, ok: true }).await;
 
@@ -912,9 +970,31 @@ impl SnowLumaComponent {
             message: "write .installed_tag".into(),
         })
         .await;
-        host.write_file(&self.installed_tag_path(), tag.as_bytes())
+        let resolved_tag = if let Some(tag) = self.windows_tag.as_deref() {
+            tag.to_string()
+        } else {
+            let pkg_ver = host
+                .read_file(&self.package_json_path())
+                .await
+                .ok()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+                .and_then(|v| {
+                    v.get("version")
+                        .and_then(|s| s.as_str())
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string)
+                });
+            match pkg_ver {
+                Some(ver) if ver.starts_with('v') || ver.starts_with('V') => ver,
+                Some(ver) => format!("v{ver}"),
+                None => "custom".to_string(),
+            }
+        };
+        host.write_file(&self.installed_tag_path(), resolved_tag.as_bytes())
             .await?;
-        ctx.info(format!("已写入 SnowLuma 安装标记: {tag}")).await;
+        ctx.info(format!("已写入 SnowLuma 安装标记: {resolved_tag}"))
+            .await;
         ctx.emit(ProgressKind::StepEnd { step: 5, ok: true }).await;
 
         ctx.emit(ProgressKind::Finished { ok: true }).await;
@@ -1518,12 +1598,11 @@ mod tests {
     }
 
     #[test]
-    fn windows_constructor_default_url_format() {
+    fn windows_constructor_leaves_url_empty_without_override() {
         let c = SnowLumaComponent::for_windows(HostPath::from_posix("/x"), "v1.7.5");
-        assert_eq!(
-            c.framework_url,
-            "https://github.com/SnowLuma/SnowLuma/releases/download/v1.7.5/SnowLuma-v1.7.5-win-x64.zip"
-        );
+        assert!(c.framework_url.is_empty());
+        let c2 = c.with_framework_url("https://dl.example.com/SnowLuma.zip");
+        assert_eq!(c2.framework_url, "https://dl.example.com/SnowLuma.zip");
     }
 
     #[test]
@@ -1822,14 +1901,14 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn install_windows_rejects_missing_tag() {
+        async fn install_windows_rejects_missing_source() {
             let host = LocalWindowsHost::new();
             let ws = tempfile::tempdir().unwrap();
             let install = windows_path(&ws, "snowluma");
             let comp = SnowLumaComponent::for_windows(install, "");
             let (mut ctx, _rx) = ActionCtx::new();
             let err = comp.install(&host, &mut ctx).await.unwrap_err();
-            assert!(format!("{err}").contains("missing release tag"));
+            assert!(format!("{err}").contains("未配置 SnowLuma 下载地址"));
         }
     }
 }

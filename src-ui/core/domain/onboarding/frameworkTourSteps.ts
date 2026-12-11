@@ -21,7 +21,7 @@ export const LOCAL_FRAMEWORK_STEPS: readonly FrameworkTourStep[] = [
         phase: 'local',
         target: TOUR_IDS.groupFramework,
         title: '两个协议端',
-        body: 'Bot 跑在 NapCat 或 SnowLuma 上，Windows 本机两边都只要 QQ。下面的「应用端」是接在协议端后面的插件框架，按实例装。',
+        body: 'Bot 跑在 NapCat 或 SnowLuma 上，Windows 本机两边都只要 QQ。安装或更新协议端时可填写自定义下载地址，或直接导入本地压缩包。下面的「应用端」按实例装。',
         selectHostId: 'local',
     },
     {
@@ -29,7 +29,7 @@ export const LOCAL_FRAMEWORK_STEPS: readonly FrameworkTourStep[] = [
         phase: 'local',
         target: TOUR_IDS.rowNapcat,
         title: '本机 NapCat',
-        body: 'HOOK QQNT 的协议端，不带 QQ 窗口。',
+        body: 'HOOK QQNT 的协议端，不带 QQ 窗口。安装时需提供自定义下载地址或本地 .zip 压缩包。',
         selectHostId: 'local',
     },
     {
@@ -37,7 +37,7 @@ export const LOCAL_FRAMEWORK_STEPS: readonly FrameworkTourStep[] = [
         phase: 'local',
         target: TOUR_IDS.rowSnowluma,
         title: '本机 SnowLuma',
-        body: '会拉起真正的 QQ 窗口。和 NC 的差别主要是「有没有带界面的 QQ」。',
+        body: '会拉起真正的 QQ 窗口。和 NC 的差别主要是「有没有带界面的 QQ」，同样支持自定义下载地址或本地导入。',
         selectHostId: 'local',
     },
     {

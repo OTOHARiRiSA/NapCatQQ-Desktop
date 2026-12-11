@@ -55,6 +55,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         snowluma_node_path: std::env::var("NCD_SMOKE_NODE").ok(),
         app_component: None,
         registry: Arc::clone(&registry),
+        napcat_download_url: None,
+        snowluma_download_url: None,
+        local_archive_path: None,
     };
     let manifests = registry.manifests();
     let mut results = Vec::new();

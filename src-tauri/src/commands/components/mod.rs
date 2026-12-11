@@ -98,6 +98,8 @@ pub async fn run_component_action(
     kind: StepKind,
     task_id: Option<String>,
     snowluma_linux_package: Option<SnowLumaLinuxPackage>,
+    custom_download_url: Option<String>,
+    local_archive_path: Option<String>,
     sudo_password: Option<String>,
     remember_sudo: Option<bool>,
     state: State<'_, AppState>,
@@ -105,10 +107,28 @@ pub async fn run_component_action(
     ensure_host_idle_for_component_mutation(&host_id, kind, &state).await?;
     let host = resolve_host_with_autoconnect(&host_id, &state).await?;
     // 没显式选包时:本机取设置里记的 / 按目录推断,远端由 factory 按库存推断
-    let inputs = state
+    let mut inputs = state
         .components
         .inputs_for(&host_id, host.as_ref(), snowluma_linux_package)
         .await;
+    if let Some(url) = custom_download_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        match component_id {
+            ComponentId::NapCat => inputs.napcat_download_url = Some(url.to_string()),
+            ComponentId::SnowLuma => inputs.snowluma_download_url = Some(url.to_string()),
+            _ => {}
+        }
+    }
+    if let Some(path) = local_archive_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        inputs.local_archive_path = Some(std::path::PathBuf::from(path));
+    }
 
     state
         .components

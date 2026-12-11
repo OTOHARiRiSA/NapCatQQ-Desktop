@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, Container, Loader2 } from 'lucide-react';
-import { Button, Popover, PopoverContent, PopoverTrigger } from '../../shared/ui';
+import { Button, Popover, PopoverContent, PopoverTrigger, TextField } from '../../shared/ui';
 import { MotionIcon } from '../../shared/ui/motion';
 import { formatDockerDeploySuccessContent } from '../../core/domain/docker/deployInfoBar';
 import { dockerDeployProgressStore } from '../../hooks/docker/dockerDeployProgressStore';
@@ -11,15 +11,33 @@ import { taskQueueMetaStore } from '../../hooks/task-queue/taskQueueMetaStore';
 import { pushInfoBar } from '../../hooks/ui/globalInfoBarStore';
 import type { DeployedContainer, DockerFlavor } from '../../core/ipc/types';
 
-/** 与后端 DockerPullSpec.mirror 对齐 */
-export type DockerPullMirrorChoice = 'auto' | 'hub' | 'docker.1ms.run' | 'docker.m.daocloud.io';
-
-const MIRROR_OPTIONS: { id: DockerPullMirrorChoice; label: string; hint: string }[] = [
+const MIRROR_OPTIONS = [
     { id: 'auto', label: '自动换源', hint: '优先国内站；有进度可拉很久，久无输出才换源' },
     { id: 'docker.1ms.run', label: '毫秒镜像', hint: 'docker.1ms.run' },
     { id: 'docker.m.daocloud.io', label: 'DaoCloud', hint: 'docker.m.daocloud.io' },
     { id: 'hub', label: '仅 Docker Hub', hint: '官方源（国内常很慢）' },
 ];
+
+function registryHost(input: string): string | null {
+    const host = input
+        .trim()
+        .replace(/^https?:\/\//i, '')
+        .replace(/\/+$/, '')
+        .toLowerCase();
+    const match = /^(\[[0-9a-f:.]+\]|[a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::(\d+))?$/.exec(host);
+    if (!match) return null;
+    const [, name, port] = match;
+    // Docker 将无端口的单段名称解释成 Hub 命名空间，localhost 除外。
+    if (!port && name !== 'localhost' && !name.includes('.') && !name.startsWith('[')) return null;
+    if (name.split('.').some((label) => label.startsWith('-') || label.endsWith('-'))) return null;
+    try {
+        const { hostname } = new URL(`https://${host}`);
+        if (port && Number(port) === 0) return null;
+        return port ? `${hostname}:${port}` : hostname;
+    } catch {
+        return null;
+    }
+}
 
 interface FrameworkDockerDeployButtonProps {
     flavor: DockerFlavor;
@@ -48,10 +66,23 @@ export const FrameworkDockerDeployButton: React.FC<FrameworkDockerDeployButtonPr
     onPulled,
 }) => {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [customMirror, setCustomMirror] = useState('');
+    const customHost = registryHost(customMirror);
+    const storageKey = `ncd:docker-pull-mirror:${hostId}`;
+    const openMirrorMenu = (open: boolean) => {
+        if (open) {
+            try {
+                setCustomMirror(localStorage.getItem(storageKey) ?? '');
+            } catch {
+                setCustomMirror('');
+            }
+        }
+        setMenuOpen(open);
+    };
     const frameworkLabel = flavor === 'napcat' ? 'NapCat' : 'SnowLuma';
     const hostCtx = hostLabel?.trim() ? ` · ${hostLabel.trim()}` : '';
 
-    const startPull = (mirror: DockerPullMirrorChoice) => {
+    const startPull = (mirror: string) => {
         if (isDeploying || alreadyDeployed) return;
         if (dockerActionStore.isPulling(hostId, flavor)) return;
         setMenuOpen(false);
@@ -121,7 +152,7 @@ export const FrameworkDockerDeployButton: React.FC<FrameworkDockerDeployButtonPr
                 <Container size={13} />
                 拉镜像
             </Button>
-            <Popover open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
+            <Popover open={menuOpen} onOpenChange={openMirrorMenu} modal={false}>
                 <PopoverTrigger asChild>
                     <Button
                         size="sm"
@@ -159,6 +190,35 @@ export const FrameworkDockerDeployButton: React.FC<FrameworkDockerDeployButtonPr
                             </li>
                         ))}
                     </ul>
+                    <form
+                        className="mt-1.5 grid gap-2 border-t border-border-subtle px-2 py-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (!customHost) return;
+                            try {
+                                localStorage.setItem(storageKey, customHost);
+                            } catch {
+                                // 本地存储不可用时仍可拉取。
+                            }
+                            startPull(customHost);
+                        }}
+                    >
+                        <TextField
+                            label="自定义镜像站"
+                            placeholder="registry.example.com:5000"
+                            value={customMirror}
+                            onValueChange={setCustomMirror}
+                            spellCheck={false}
+                            error={
+                                customMirror.trim() && !customHost
+                                    ? '请输入镜像站主机名，可带端口'
+                                    : undefined
+                            }
+                        />
+                        <Button type="submit" size="sm" disabled={!customHost}>
+                            从自定义源拉取
+                        </Button>
+                    </form>
                 </PopoverContent>
             </Popover>
         </div>

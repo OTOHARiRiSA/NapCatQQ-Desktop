@@ -48,6 +48,9 @@ pub struct BuildComponentCtx<'a> {
     pub app_component: Option<&'a AppComponentHint>,
     /// 应用端组件从这里找适配器；Node 的版本约束也要把应用端算进来
     pub registry: &'a AppFrameworkRegistry,
+    pub napcat_download_url: Option<&'a str>,
+    pub snowluma_download_url: Option<&'a str>,
+    pub local_archive_path: Option<&'a Path>,
 }
 
 /// 应用端组件的实例级输入（组件页 catalog 不列应用端，只有应用端页面会填）
@@ -131,6 +134,12 @@ pub fn build_component_for_host(
                     .map(HostPath::from_windows)
                     .unwrap_or_else(|| data_root_host.join("components").join("NapCatQQ"));
                 let mut comp = NapCatComponent::for_windows(install);
+                if let Some(url) = ctx.napcat_download_url.filter(|s| !s.trim().is_empty()) {
+                    comp = comp.with_url(url);
+                }
+                if let Some(local) = ctx.local_archive_path {
+                    comp = comp.with_local_archive(local);
+                }
                 if let Some(sha) = snapshot
                     .and_then(|s| s.napcat_latest.as_ref())
                     .and_then(|info| asset_sha256(info, "NapCat.Shell.zip"))
@@ -141,6 +150,12 @@ pub fn build_component_for_host(
             } else {
                 let mut comp = NapCatComponent::new(resolve_napcat_base()?)
                     .with_sudo(matches!(layout, RemoteLayout::System));
+                if let Some(url) = ctx.napcat_download_url.filter(|s| !s.trim().is_empty()) {
+                    comp = comp.with_url(url);
+                }
+                if let Some(local) = ctx.local_archive_path {
+                    comp = comp.with_local_archive(local);
+                }
                 if let Some(sha) = snapshot
                     .and_then(|s| s.napcat_latest.as_ref())
                     .and_then(|info| asset_sha256(info, "NapCat.Shell.zip"))
@@ -159,21 +174,22 @@ pub fn build_component_for_host(
                     .unwrap_or_else(|| data_root_host.join("components").join("SnowLuma"));
                 let latest = snapshot.and_then(|s| s.snowluma_latest.as_ref());
                 let tag = snowluma_github_release_tag(latest, local_snowluma_version);
-                if tag.is_empty() {
-                    return Err(
-                        "无法确定 SnowLuma 发布版本（GitHub 版本快照与本机已装版本均不可用）。\
-                         请确认能访问 GitHub 并在概览等待版本检查完成后再安装。"
-                            .to_string(),
-                    );
-                }
                 let package = ctx
                     .snowluma_linux_package
                     .unwrap_or_else(|| infer_snowluma_linux_package(ctx.selected));
-                let asset = snowluma_windows_release_asset(&tag, package);
                 let mut comp =
                     SnowLumaComponent::for_windows_with_package(install, tag.clone(), package);
-                if let Some(sha) = latest.and_then(|info| asset_sha256(info, &asset)) {
-                    comp = comp.with_sha256(sha);
+                if let Some(url) = ctx.snowluma_download_url.filter(|s| !s.trim().is_empty()) {
+                    comp = comp.with_framework_url(url);
+                }
+                if let Some(local) = ctx.local_archive_path {
+                    comp = comp.with_local_archive(local);
+                }
+                if !tag.is_empty() {
+                    let asset = snowluma_windows_release_asset(&tag, package);
+                    if let Some(sha) = latest.and_then(|info| asset_sha256(info, &asset)) {
+                        comp = comp.with_sha256(sha);
+                    }
                 }
                 Arc::new(comp)
             } else {
@@ -195,13 +211,6 @@ pub fn build_component_for_host(
                     };
                 let latest = snapshot.and_then(|s| s.snowluma_latest.as_ref());
                 let tag = snowluma_github_release_tag(latest, local_snowluma_version);
-                if tag.is_empty() {
-                    return Err(
-                        "无法确定 SnowLuma 发布版本（GitHub 版本快照与本机已装版本均不可用）。\
-                         请确认能访问 GitHub 并在概览等待版本检查完成后再安装。"
-                            .to_string(),
-                    );
-                }
                 let package = ctx
                     .snowluma_linux_package
                     .unwrap_or_else(|| infer_snowluma_linux_package(ctx.selected));
@@ -211,10 +220,16 @@ pub fn build_component_for_host(
                         ctx.host.arch()
                     ));
                 }
-                let asset = snowluma_linux_release_asset(&tag, ctx.host.arch(), package);
-                let url =
-                    format!("https://github.com/SnowLuma/SnowLuma/releases/download/{tag}/{asset}");
+                let url = ctx
+                    .snowluma_download_url
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_default()
+                    .to_string();
                 let mut comp = SnowLumaComponent::new(workspace, url).with_package(package);
+                if let Some(local) = ctx.local_archive_path {
+                    comp = comp.with_local_archive(local);
+                }
                 if local_linux {
                     // 本机 daemon 只从数据根启动，不能让系统包或远端库存替代本机安装门禁。
                     comp = comp.with_snowluma_dir(data_root_host.join("components/SnowLuma"));
@@ -230,8 +245,11 @@ pub fn build_component_for_host(
                         comp = comp.with_extra_detect_dir(dir);
                     }
                 }
-                if let Some(sha) = latest.and_then(|info| asset_sha256(info, &asset)) {
-                    comp = comp.with_sha256(sha);
+                if !tag.is_empty() {
+                    let asset = snowluma_linux_release_asset(&tag, ctx.host.arch(), package);
+                    if let Some(sha) = latest.and_then(|info| asset_sha256(info, &asset)) {
+                        comp = comp.with_sha256(sha);
+                    }
                 }
                 Arc::new(comp)
             }
@@ -567,6 +585,9 @@ mod selected_path_tests {
                 snowluma_node_path: None,
                 app_component: None,
                 registry: &registry,
+                napcat_download_url: None,
+                snowluma_download_url: None,
+                local_archive_path: None,
             },
         )
         .unwrap();

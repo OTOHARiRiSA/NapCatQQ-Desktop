@@ -17,6 +17,8 @@ export function defaultNetworkSettings(): NetworkSettings {
         nodeDownloadMode: 'auto',
         nodeMirror: 'https://registry.npmmirror.com/-/binary/node',
         pypiIndex: '',
+        napcatDownloadUrl: '',
+        snowlumaDownloadUrl: '',
     };
 }
 
@@ -26,7 +28,7 @@ export function networkSettingsEqual(a: NetworkSettings, b: NetworkSettings): bo
     );
 }
 
-function validateUrl(value: string, proxy: boolean): string | undefined {
+function validateUrl(value: string, proxy: boolean, allowQuery = false): string | undefined {
     if (!value.trim()) return proxy ? '请输入代理地址' : '请输入镜像地址';
     if (byteLength(value.trim()) > 2048) return '地址不能超过 2048 字节';
     let url: URL;
@@ -43,7 +45,8 @@ function validateUrl(value: string, proxy: boolean): string | undefined {
     if (url.username || url.password || /^[a-z][a-z\d+.-]*:\/\/[^/?#]*@/i.test(value.trim())) {
         return '地址中不能包含用户名或密码';
     }
-    if (value.includes('?') || value.includes('#')) return '地址中不能包含查询参数或片段';
+    if (!allowQuery && (value.includes('?') || value.includes('#')))
+        return '地址中不能包含查询参数或片段';
     if (proxy && url.pathname && url.pathname !== '/') return '代理地址不能包含路径';
     if (proxy && url.protocol.startsWith('socks5') && !url.port) return 'SOCKS 代理需要指定端口';
     if (proxy && url.port === '0') return '代理端口必须在 1 到 65535 之间';
@@ -142,5 +145,17 @@ export function validateNetworkSettings(settings: NetworkSettings, proxyPassword
         else if (new URL(settings.pypiIndex.trim()).protocol !== 'https:')
             errors.pypiIndex = 'Python 包源仅支持 HTTPS';
     }
+    if (settings.napcatDownloadUrl.trim()) {
+        const error = validateUrl(settings.napcatDownloadUrl, false, true);
+        if (error) errors.napcatDownloadUrl = error;
+    }
+    if (settings.snowlumaDownloadUrl.trim()) {
+        const error = validateUrl(settings.snowlumaDownloadUrl, false, true);
+        if (error) errors.snowlumaDownloadUrl = error;
+    }
     return errors;
+}
+
+export function validateCustomDownloadUrl(value: string): string | undefined {
+    return validateUrl(value, false, true);
 }

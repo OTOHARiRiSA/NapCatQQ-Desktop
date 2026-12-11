@@ -30,18 +30,7 @@ use crate::requirement::Requirement;
 use crate::traits::Component;
 use crate::types::{ComponentId, DetectedVersion, LaunchArgs, VerifyReport};
 
-/// 默认 NapCat.Shell.zip 下载源(GitHub Release 永久 latest 链接)
-pub const DEFAULT_NAPCAT_URL: &str =
-    "https://github.com/NapNeko/NapCatQQ/releases/latest/download/NapCat.Shell.zip";
-
-/// NapCat 部署模式
-///
-/// Linux 走"注入式":NapCat 装到 LinuxQQ 的 resources/app/app_launcher/napcat/,
-/// 入口 mjs 嵌套在 QQ 安装根之下;还要写 loadNapCat.js + patch package.json
-///
-/// Windows 走"扁平 zip 解压":安装目录是 <data_root>/napcat/,napcat.mjs 直接落
-/// 在根下,不存在嵌套结构配合 NapCatWinBootMain.exe 注入(注入器是 backend 关心
-/// 的事,不在本 Component 边界)
+/// 默认不内置失效的上游下载地址，由用户通过自定义下载地址或本地导入提供。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PlatformMode {
     Linux,
@@ -56,9 +45,11 @@ pub struct NapCatComponent {
     /// Linux 模式:对齐官方 $HOME/Napcat,NapCat 注入到此目录下的 QQ 子树
     /// Windows 模式:扁平 zip 解压根,典型为 <data_root>/napcat/
     pub install_base_dir: HostPath,
-    /// 下载 URL(默认 GitHub latest)
-    pub download_url: String,
-    /// 期望 SHA256(可选,GitHub 不提供官方 SHA256,通常为 None)
+    /// 自定义下载 URL
+    pub download_url: Option<String>,
+    /// 本机预选的本地安装包路径（优先于网络下载）
+    pub local_archive: Option<std::path::PathBuf>,
+    /// 期望 SHA256(可选,通常为 None)
     pub expected_sha256: Option<String>,
     /// 临时目录(下载/解压用)
     pub tmp_dir: HostPath,
@@ -78,7 +69,8 @@ impl NapCatComponent {
     pub fn new(install_base_dir: HostPath) -> Self {
         Self {
             install_base_dir,
-            download_url: DEFAULT_NAPCAT_URL.to_string(),
+            download_url: None,
+            local_archive: None,
             expected_sha256: None,
             tmp_dir: HostPath::from_posix("/tmp"),
             mode: PlatformMode::Linux,
@@ -100,7 +92,8 @@ impl NapCatComponent {
         let tmp_dir = install_dir.join("_tmp");
         Self {
             install_base_dir: install_dir,
-            download_url: DEFAULT_NAPCAT_URL.to_string(),
+            download_url: None,
+            local_archive: None,
             expected_sha256: None,
             tmp_dir,
             mode: PlatformMode::Windows,
@@ -116,7 +109,14 @@ impl NapCatComponent {
     }
 
     pub fn with_url(mut self, url: impl Into<String>) -> Self {
-        self.download_url = url.into();
+        let url = url.into();
+        let trimmed = url.trim();
+        self.download_url = (!trimmed.is_empty()).then(|| trimmed.to_string());
+        self
+    }
+
+    pub fn with_local_archive(mut self, path: impl Into<std::path::PathBuf>) -> Self {
+        self.local_archive = Some(path.into());
         self
     }
 
@@ -188,7 +188,7 @@ impl NapCatComponent {
             id: ComponentId::NapCat,
             display_name: "NapCat".to_string(),
             description: "无 QQ 窗口的协议端".to_string(),
-            repo_url: Some("https://github.com/NapNeko/NapCatQQ".to_string()),
+            repo_url: None,
             supported_targets: vec![
                 crate::types::SupportedTarget::new(Os::Windows, Locality::Local),
                 crate::types::SupportedTarget::new(Os::Windows, Locality::Remote),
@@ -462,6 +462,55 @@ impl NapCatComponent {
         Ok(report)
     }
 
+    /// 获取 NapCat.Shell.zip 到本机临时文件：优先使用本地导入包，其次使用自定义下载地址。
+    async fn obtain_zip(
+        &self,
+        dest: &std::path::Path,
+        ctx: &mut ActionCtx,
+        step: u32,
+    ) -> Result<(), ActionError> {
+        if let Some(local_src) = &self.local_archive {
+            if !local_src.is_file() {
+                return Err(ActionError::InvalidConfig {
+                    reason: format!("本地 NapCat 安装包不存在: {}", local_src.display()),
+                });
+            }
+            let head = tokio::fs::read(local_src)
+                .await
+                .map_err(|e| ActionError::install_step("read_local_archive", format!("{e}")))?;
+            if head.len() < 4 || &head[..2] != b"PK" {
+                return Err(ActionError::install_step(
+                    "verify_local_archive",
+                    "所选本地文件不是有效的 ZIP 压缩包",
+                ));
+            }
+            if let Some(parent) = dest.parent() {
+                let _ = tokio::fs::create_dir_all(parent).await;
+            }
+            tokio::fs::copy(local_src, dest)
+                .await
+                .map_err(|e| ActionError::install_step("copy_local_archive", format!("{e}")))?;
+            ctx.info(format!("已使用本地 NapCat 安装包: {}", local_src.display()))
+                .await;
+            return Ok(());
+        }
+        let Some(url) = self.download_url.as_deref().filter(|s| !s.is_empty()) else {
+            return Err(ActionError::InvalidConfig {
+                reason: "未配置 NapCat 下载地址，也未选择本地安装包。请填写自定义下载地址或导入本地压缩包。".into(),
+            });
+        };
+        let helper = DownloadHelper::new()?;
+        let mirrors = build_mirror_urls(url, None);
+        ctx.info(format!(
+            "准备从自定义地址下载 NapCat.Shell.zip，候选线路 {} 个",
+            mirrors.len()
+        ))
+        .await;
+        helper
+            .download_with_mirrors(&mirrors, dest, self.expected_sha256.as_deref(), ctx, step)
+            .await
+    }
+
     /// 完整 install 流程,被 Component::install 调用拆出来方便阅读
     async fn install_inner(&self, host: &dyn Host, ctx: &mut ActionCtx) -> Result<(), ActionError> {
         ctx.emit(ProgressKind::Started { total_steps: 6 }).await;
@@ -474,10 +523,10 @@ impl NapCatComponent {
         self.ensure_linux_qq_installed(host).await?;
         ctx.info("Linux QQ 前置检查通过").await;
 
-        // Step 1:下载 NapCat.Shell.zip 到本地
+        // Step 1:获取 NapCat.Shell.zip 到本地
         ctx.emit(ProgressKind::StepBegin {
             step: 1,
-            message: "download NapCat.Shell.zip".into(),
+            message: "obtain NapCat.Shell.zip".into(),
         })
         .await;
         let local_tmp = ctx.download_path(format!(
@@ -485,22 +534,7 @@ impl NapCatComponent {
             std::process::id(),
             chrono_ms()
         ))?;
-        let helper = DownloadHelper::new()?;
-        let mirrors = build_mirror_urls(&self.download_url, None);
-        ctx.info(format!(
-            "准备下载 NapCat.Shell.zip，候选镜像 {} 个",
-            mirrors.len()
-        ))
-        .await;
-        helper
-            .download_with_mirrors(
-                &mirrors,
-                &local_tmp,
-                self.expected_sha256.as_deref(),
-                ctx,
-                1,
-            )
-            .await?;
+        self.obtain_zip(&local_tmp, ctx, 1).await?;
         ctx.emit(ProgressKind::StepEnd { step: 1, ok: true }).await;
 
         // Step 2:上传到远端
@@ -751,10 +785,10 @@ impl NapCatComponent {
         ))
         .await;
 
-        // Step 1:下载 zip 到本地
+        // Step 1:获取 zip 到本地
         ctx.emit(ProgressKind::StepBegin {
             step: 1,
-            message: "download NapCat.Shell.zip".into(),
+            message: "obtain NapCat.Shell.zip".into(),
         })
         .await;
         let local_tmp = ctx.download_path(format!(
@@ -762,22 +796,7 @@ impl NapCatComponent {
             std::process::id(),
             chrono_ms()
         ))?;
-        let helper = DownloadHelper::new()?;
-        let mirrors = build_mirror_urls(&self.download_url, None);
-        ctx.info(format!(
-            "准备下载 NapCat.Shell.zip，候选镜像 {} 个",
-            mirrors.len()
-        ))
-        .await;
-        helper
-            .download_with_mirrors(
-                &mirrors,
-                &local_tmp,
-                self.expected_sha256.as_deref(),
-                ctx,
-                1,
-            )
-            .await?;
+        self.obtain_zip(&local_tmp, ctx, 1).await?;
         ctx.emit(ProgressKind::StepEnd { step: 1, ok: true }).await;
 
         // Step 2:上传(本机即 copy)到 install_base_dir 旁的 tmp
@@ -854,15 +873,7 @@ impl NapCatComponent {
         let payload = stage.join("payload");
         host.create_dir_all(&payload).await?;
         let local = ctx.download_path(format!("ncd-napcat-{nonce}.zip"))?;
-        DownloadHelper::new()?
-            .download_with_mirrors(
-                &build_mirror_urls(&self.download_url, None),
-                &local,
-                self.expected_sha256.as_deref(),
-                ctx,
-                1,
-            )
-            .await?;
+        self.obtain_zip(&local, ctx, 1).await?;
         if ctx.is_cancelled() {
             return Err(ActionError::Cancelled);
         }
@@ -1073,10 +1084,10 @@ mod tests {
     }
 
     #[test]
-    fn default_url_points_to_github_latest() {
+    fn default_url_is_none_until_custom_configured() {
         let c = comp();
-        assert!(c.download_url.contains("github.com/NapNeko/NapCatQQ"));
-        assert!(c.download_url.contains("NapCat.Shell.zip"));
+        assert!(c.download_url.is_none());
+        assert!(c.local_archive.is_none());
     }
 
     #[test]
@@ -1198,8 +1209,8 @@ mod tests {
         let c = NapCatComponent::new(HostPath::from_posix("/x"))
             .with_url("https://mirror.example.com/NapCat.Shell.zip");
         assert_eq!(
-            c.download_url,
-            "https://mirror.example.com/NapCat.Shell.zip"
+            c.download_url.as_deref(),
+            Some("https://mirror.example.com/NapCat.Shell.zip")
         );
     }
 
@@ -1355,6 +1366,27 @@ mod tests {
                 p.render(PathStyle::Windows),
                 r"C:\ProgramData\NapCatQQ Desktop\runtime\NapCatQQ"
             );
+        }
+
+        #[tokio::test]
+        async fn obtain_zip_prefers_local_archive_and_rejects_missing_source() {
+            let ws = tempfile::tempdir().unwrap();
+            let comp_missing = NapCatComponent::for_windows(windows_path(&ws, "napcat"));
+            let (mut ctx, _rx) = ActionCtx::new();
+            let dest = ws.path().join("out.zip");
+            let err = comp_missing
+                .obtain_zip(&dest, &mut ctx, 1)
+                .await
+                .unwrap_err();
+            assert!(format!("{err}").contains("未配置 NapCat 下载地址"));
+
+            let local_zip = ws.path().join("local-napcat.zip");
+            std::fs::write(&local_zip, b"PK\x03\x04dummy-zip").unwrap();
+            let comp_local = NapCatComponent::for_windows(windows_path(&ws, "napcat"))
+                .with_url("https://unused.example.invalid/NapCat.Shell.zip")
+                .with_local_archive(&local_zip);
+            comp_local.obtain_zip(&dest, &mut ctx, 1).await.unwrap();
+            assert_eq!(std::fs::read(&dest).unwrap(), b"PK\x03\x04dummy-zip");
         }
     }
 }

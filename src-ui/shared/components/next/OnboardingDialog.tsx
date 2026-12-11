@@ -93,7 +93,7 @@ const GUIDE_STEPS: readonly GuideStep[] = [
         facts: [
             {
                 label: '组件',
-                text: '装 / 更新 Node、QQ、NapCat（或 SnowLuma）。进度在任务里。',
+                text: '装 / 更新 Node、QQ 与协议端；协议端支持自定义下载地址或本地导入。进度在任务里。',
             },
             {
                 label: '机器人',
@@ -101,7 +101,7 @@ const GUIDE_STEPS: readonly GuideStep[] = [
             },
             {
                 label: '远端 / 任务 / 设置',
-                text: 'SSH 主机、安装进度、外观和掉线通知。',
+                text: 'SSH 主机、安装进度、自定义下载源、外观和掉线通知。',
             },
         ],
     },
@@ -114,7 +114,7 @@ const GUIDE_STEPS: readonly GuideStep[] = [
         facts: [
             {
                 label: '① 组件',
-                text: 'Node、QQ、NapCat 都在这里装。',
+                text: '先装好 QQ、Node；NapCat / SnowLuma 需填自定义下载地址或导入本地压缩包。',
             },
             {
                 label: '② 建 Bot',
@@ -133,6 +133,10 @@ const GUIDE_STEPS: readonly GuideStep[] = [
         icon: TriangleAlert,
         visual: 'tips',
         facts: [
+            {
+                label: '协议端下载源',
+                text: '原有公开渠道已停用。可在「设置 → 网络」预设下载地址，或安装时直接导入本地压缩包。',
+            },
             {
                 label: '组件未齐就启动',
                 text: 'Bot 能保存，启动时会提示缺依赖。',

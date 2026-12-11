@@ -46,6 +46,21 @@ pub fn validate_network_settings(settings: &NetworkSettings) -> Result<(), Netwo
     {
         return invalid("Python 包源必须是无用户名、密码、查询参数和片段的 HTTPS 地址");
     }
+    for (raw, label) in [
+        (settings.napcat_download_url.as_str(), "NapCat 自定义下载地址"),
+        (
+            settings.snowluma_download_url.as_str(),
+            "SnowLuma 自定义下载地址",
+        ),
+    ] {
+        if !raw.trim().is_empty() {
+            validate_download_url(raw).map_err(|_| {
+                NetworkError::InvalidArgument(format!(
+                    "{label}必须是无用户名、密码且包含有效主机的 HTTP(S) 地址"
+                ))
+            })?;
+        }
+    }
     Ok(())
 }
 
@@ -107,6 +122,29 @@ pub(crate) fn validate_mirror_url(raw: &str) -> Result<Url, NetworkError> {
         || url.fragment().is_some()
     {
         return invalid("无效的镜像地址");
+    }
+    Ok(url)
+}
+
+pub fn validate_download_url(raw: &str) -> Result<Url, NetworkError> {
+    let raw = raw.trim();
+    if raw.is_empty() || raw.len() > 2048 || raw.chars().any(char::is_whitespace) {
+        return invalid("无效的下载地址");
+    }
+    let url =
+        Url::parse(raw).map_err(|_| NetworkError::InvalidArgument("无效的下载地址".into()))?;
+    let has_userinfo = raw.split_once("://").is_some_and(|(_, rest)| {
+        rest.split('/')
+            .next()
+            .is_some_and(|authority| authority.contains('@'))
+    });
+    if !matches!(url.scheme(), "http" | "https")
+        || url.host_str().is_none()
+        || has_userinfo
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return invalid("无效的下载地址");
     }
     Ok(url)
 }

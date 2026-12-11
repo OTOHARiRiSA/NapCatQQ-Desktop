@@ -337,7 +337,7 @@ export function TipsPreview() {
                         <ComponentManageCard
                             statusBadge={{ label: '未安装', tone: 'warning', dot: false }}
                             title="NapCat"
-                            description="协议端尚未安装"
+                            description="需自定义地址或本地导入"
                             meta={<span className="text-[11px] text-text-tertiary">本机</span>}
                             footer={
                                 <Button variant="primary" size="sm" tabIndex={-1} aria-hidden>
@@ -372,7 +372,7 @@ export function GoPreview() {
                     <ComponentManageCard
                         statusBadge={{ label: '未安装', tone: 'warning', dot: false }}
                         title="NapCat"
-                        description="Node / QQ / 框架装在这里"
+                        description="支持自定义地址或本地导入"
                         meta={<span className="text-[11px] text-text-tertiary">本机</span>}
                         footer={
                             <Button variant="primary" size="sm" tabIndex={-1} aria-hidden>

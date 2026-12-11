@@ -109,12 +109,20 @@ export async function pickDirectory(title: string): Promise<string | null> {
 
 /// 选择单个 .zip 文件，返回绝对路径；取消返回 null。
 export async function pickZipFile(title: string): Promise<string | null> {
+    return pickArchiveFile(title, [{ name: 'ZIP', extensions: ['zip'] }]);
+}
+
+/// 选择单个压缩包文件（支持自定义扩展名过滤），返回绝对路径；取消返回 null。
+export async function pickArchiveFile(
+    title: string,
+    filters: Array<{ name: string; extensions: string[] }>,
+): Promise<string | null> {
     const selected = await tauriInvoke<string | string[] | null>('plugin:dialog|open', {
         options: {
             directory: false,
             multiple: false,
             title,
-            filters: [{ name: 'ZIP', extensions: ['zip'] }],
+            filters,
         },
     });
     if (Array.isArray(selected)) return selected[0] ?? null;

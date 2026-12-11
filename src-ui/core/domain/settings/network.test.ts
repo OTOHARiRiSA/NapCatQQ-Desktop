@@ -133,4 +133,24 @@ describe('network form validation', () => {
             ).toHaveProperty('proxyBypass');
         }
     });
+
+    it('validates custom protocol download URLs while allowing signed query params', () => {
+        expect(
+            validateNetworkSettings({
+                ...defaultNetworkSettings(),
+                napcatDownloadUrl: 'https://cdn.example.com/NapCat.Shell.zip?token=abc',
+                snowlumaDownloadUrl: 'http://127.0.0.1:8080/SnowLuma.tar.gz',
+            }),
+        ).toEqual({});
+        expect(
+            validateNetworkSettings({
+                ...defaultNetworkSettings(),
+                napcatDownloadUrl: 'https://user:pass@cdn.example.com/NapCat.Shell.zip',
+                snowlumaDownloadUrl: 'ftp://cdn.example.com/SnowLuma.zip',
+            }),
+        ).toMatchObject({
+            napcatDownloadUrl: expect.any(String),
+            snowlumaDownloadUrl: expect.any(String),
+        });
+    });
 });

@@ -36,6 +36,8 @@ pub struct NetworkSettings {
     pub node_download_mode: DownloadSourceMode,
     pub node_mirror: String,
     pub pypi_index: String,
+    pub napcat_download_url: String,
+    pub snowluma_download_url: String,
 }
 
 impl Default for NetworkSettings {
@@ -50,6 +52,8 @@ impl Default for NetworkSettings {
             node_download_mode: DownloadSourceMode::Auto,
             node_mirror: "https://registry.npmmirror.com/-/binary/node".to_string(),
             pypi_index: String::new(),
+            napcat_download_url: String::new(),
+            snowluma_download_url: String::new(),
         }
     }
 }
@@ -62,6 +66,8 @@ impl NetworkSettings {
         self.github_mirror = self.github_mirror.trim().to_string();
         self.node_mirror = self.node_mirror.trim().to_string();
         self.pypi_index = self.pypi_index.trim().to_string();
+        self.napcat_download_url = self.napcat_download_url.trim().to_string();
+        self.snowluma_download_url = self.snowluma_download_url.trim().to_string();
     }
 }
 
@@ -104,12 +110,20 @@ mod tests {
 
     #[test]
     fn manual_proxy_and_selected_sources_round_trip() {
-        let canonical = r#"{"proxyMode":"manual","proxyUrl":"socks5h://127.0.0.1:1080","proxyUsername":"alice","proxyBypass":"localhost,192.168.0.0/16","githubDownloadMode":"mirror","githubMirror":"https://mirror.example","nodeDownloadMode":"direct","nodeMirror":"https://node.example/dist","pypiIndex":"https://pypi.org/simple"}"#;
+        let canonical = r#"{"proxyMode":"manual","proxyUrl":"socks5h://127.0.0.1:1080","proxyUsername":"alice","proxyBypass":"localhost,192.168.0.0/16","githubDownloadMode":"mirror","githubMirror":"https://mirror.example","nodeDownloadMode":"direct","nodeMirror":"https://node.example/dist","pypiIndex":"https://pypi.org/simple","napcatDownloadUrl":"https://dl.example/NapCat.Shell.zip","snowlumaDownloadUrl":"https://dl.example/SnowLuma.zip"}"#;
         let settings: NetworkSettings = serde_json::from_str(canonical).unwrap();
         assert_eq!(settings.proxy_mode, ProxyMode::Manual);
         assert_eq!(settings.github_download_mode, DownloadSourceMode::Mirror);
         assert_eq!(settings.node_download_mode, DownloadSourceMode::Direct);
         assert_eq!(settings.pypi_index, "https://pypi.org/simple");
+        assert_eq!(
+            settings.napcat_download_url,
+            "https://dl.example/NapCat.Shell.zip"
+        );
+        assert_eq!(
+            settings.snowluma_download_url,
+            "https://dl.example/SnowLuma.zip"
+        );
         assert_eq!(serde_json::to_string(&settings).unwrap(), canonical);
     }
 
@@ -122,6 +136,8 @@ mod tests {
             github_mirror: " https://mirror.example/ ".into(),
             node_mirror: " https://node.example/dist/ ".into(),
             pypi_index: " https://pypi.example/simple/ ".into(),
+            napcat_download_url: " https://dl.example/NapCat.Shell.zip ".into(),
+            snowluma_download_url: " https://dl.example/SnowLuma.zip ".into(),
             ..NetworkSettings::default()
         };
         settings.normalize();
@@ -131,5 +147,13 @@ mod tests {
         assert_eq!(settings.github_mirror, "https://mirror.example/");
         assert_eq!(settings.node_mirror, "https://node.example/dist/");
         assert_eq!(settings.pypi_index, "https://pypi.example/simple/");
+        assert_eq!(
+            settings.napcat_download_url,
+            "https://dl.example/NapCat.Shell.zip"
+        );
+        assert_eq!(
+            settings.snowluma_download_url,
+            "https://dl.example/SnowLuma.zip"
+        );
     }
 }

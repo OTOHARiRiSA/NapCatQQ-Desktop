@@ -8,6 +8,11 @@ import { globalInfoBarStore } from '../../hooks/ui/globalInfoBarStore';
 import { pushErrorBar } from '../../hooks/ui/pushErrorBar';
 import { errorText } from '../../core/domain/errors';
 import {
+    getProtocolDownloadUrl,
+    saveProtocolDownloadUrl,
+} from '../../hooks/settings/useProtocolDownloadDefaults';
+import type { ProtocolSourceSelection } from './ProtocolSourceDialog';
+import {
     componentMutationBlockedReason,
     componentLifecycleBlockedReason,
 } from '../../core/domain/components/mutation-gate';
@@ -20,11 +25,12 @@ import type {
 } from '../../core/ipc/types';
 import type { BotConfig } from '../../core/ipc/generated/domain/BotConfig';
 
-// SnowLuma 在 Linux 装前要选发行版包，弹框确认后的载荷。
-export interface SnowLumaPackagePrompt {
-    componentId: ComponentId;
+// NapCat / SnowLuma 安装或更新时选择自定义下载地址或本地安装包。
+export interface ProtocolSourcePrompt {
+    componentId: 'napcat' | 'snowluma';
     hostId: string;
     stepKind: StepKind;
+    defaultCustomUrl: string;
 }
 
 export interface UseComponentActionsInput {
@@ -38,9 +44,9 @@ export interface UseComponentActionsInput {
 }
 
 export interface UseComponentActionsResult {
-    slPkgPrompt: SnowLumaPackagePrompt | null;
-    closeSlPkgPrompt: () => void;
-    confirmSnowLumaPackage: (pkg: SnowLumaPackage) => void;
+    protocolPrompt: ProtocolSourcePrompt | null;
+    closeProtocolPrompt: () => void;
+    confirmProtocolSource: (selection: ProtocolSourceSelection) => void;
     handleAction: (
         componentId: ComponentId,
         hostId: string,
@@ -60,14 +66,18 @@ export function useComponentActions(args: UseComponentActionsInput): UseComponen
         probeQqDependencies,
     } = args;
 
-    const [slPkgPrompt, setSlPkgPrompt] = useState<SnowLumaPackagePrompt | null>(null);
+    const [protocolPrompt, setProtocolPrompt] = useState<ProtocolSourcePrompt | null>(null);
 
     const beginComponentAction = useCallback(
         async (
             componentId: ComponentId,
             hostId: string,
             stepKind: StepKind,
-            options?: { snowlumaLinuxPackage?: SnowLumaPackage },
+            options?: {
+                snowlumaLinuxPackage?: SnowLumaPackage;
+                customDownloadUrl?: string;
+                localArchivePath?: string;
+            },
         ) => {
             const taskId = await startAction(componentId, hostId, stepKind, options);
             onTaskTerminal(taskId, (status) => {
@@ -125,14 +135,17 @@ export function useComponentActions(args: UseComponentActionsInput): UseComponen
                     return;
                 }
                 if (
-                    componentId === 'snowluma' &&
+                    (componentId === 'napcat' || componentId === 'snowluma') &&
                     (payload.stepKind === 'ensure_installed' ||
-                        payload.stepKind === 'force_install')
+                        payload.stepKind === 'force_install' ||
+                        payload.stepKind === 'update')
                 ) {
-                    setSlPkgPrompt({
+                    const defaultCustomUrl = await getProtocolDownloadUrl(componentId);
+                    setProtocolPrompt({
                         componentId,
                         hostId,
                         stepKind: payload.stepKind,
+                        defaultCustomUrl,
                     });
                     return;
                 }
@@ -151,19 +164,34 @@ export function useComponentActions(args: UseComponentActionsInput): UseComponen
         ],
     );
 
-    const confirmSnowLumaPackage = useCallback(
-        (pkg: SnowLumaPackage) => {
-            const pending = slPkgPrompt;
+    const confirmProtocolSource = useCallback(
+        (selection: ProtocolSourceSelection) => {
+            const pending = protocolPrompt;
             if (!pending) return;
-            setSlPkgPrompt(null);
+            setProtocolPrompt(null);
+
+            if (
+                selection.saveAsDefault &&
+                selection.customDownloadUrl &&
+                selection.customDownloadUrl !== pending.defaultCustomUrl
+            ) {
+                const url = selection.customDownloadUrl;
+                void saveProtocolDownloadUrl(pending.componentId, url)
+                    .then(() => queryClient.invalidateQueries({ queryKey: ['appSettings'] }))
+                    .catch(() => {
+                        // 保存默认地址失败不阻断本次安装/更新。
+                    });
+            }
 
             void beginComponentAction(pending.componentId, pending.hostId, pending.stepKind, {
-                snowlumaLinuxPackage: pkg,
+                snowlumaLinuxPackage: selection.snowlumaLinuxPackage,
+                customDownloadUrl: selection.customDownloadUrl,
+                localArchivePath: selection.localArchivePath,
             }).catch((err) => {
                 reportActionStartError(pending.componentId, pending.hostId, err);
             });
         },
-        [slPkgPrompt, beginComponentAction, reportActionStartError],
+        [protocolPrompt, beginComponentAction, reportActionStartError, queryClient],
     );
 
     const lifecycleBlockedReasonForHost = useCallback(
@@ -172,9 +200,9 @@ export function useComponentActions(args: UseComponentActionsInput): UseComponen
     );
 
     return {
-        slPkgPrompt,
-        closeSlPkgPrompt: () => setSlPkgPrompt(null),
-        confirmSnowLumaPackage,
+        protocolPrompt,
+        closeProtocolPrompt: () => setProtocolPrompt(null),
+        confirmProtocolSource,
         handleAction,
         lifecycleBlockedReasonForHost,
     };

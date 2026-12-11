@@ -3,7 +3,7 @@
 //
 // 浏览器预览模式直接走 mock，给前端 UI 实时进度动画。
 
-import { invoke, isTauri } from '../ipc/transport';
+import { invoke, isTauri, pickArchiveFile } from '../ipc/transport';
 import type {
     ComponentDetectResult,
     ComponentId,
@@ -62,6 +62,8 @@ export const componentService = {
         snowlumaLinuxPackage?: SnowLumaLinuxPackage | null,
         sudoPassword?: string,
         rememberSudo?: boolean,
+        customDownloadUrl?: string | null,
+        localArchivePath?: string | null,
     ): Promise<string> => {
         if (isTauri) {
             return invoke<string>('run_component_action', {
@@ -70,12 +72,19 @@ export const componentService = {
                 kind,
                 taskId: taskId ?? null,
                 snowlumaLinuxPackage: snowlumaLinuxPackage ?? null,
+                ...(customDownloadUrl ? { customDownloadUrl } : {}),
+                ...(localArchivePath ? { localArchivePath } : {}),
                 ...(sudoPassword === undefined
                     ? {}
                     : { sudoPassword, rememberSudo: rememberSudo ?? false }),
             });
         }
         return withMockDelay(mockRunAction(componentId, hostId, kind, taskId), 50);
+    },
+
+    pickArchiveFile: async (title: string, extensions: string[]): Promise<string | null> => {
+        if (!isTauri) return null;
+        return pickArchiveFile(title, [{ name: '安装包', extensions }]);
     },
 
     cancelComponentAction: async (taskId: string): Promise<void> => {

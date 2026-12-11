@@ -27,6 +27,8 @@ export interface ComponentActionOptions {
     snowlumaLinuxPackage?: SnowLumaLinuxPackage;
     sudoPassword?: string;
     rememberSudo?: boolean;
+    customDownloadUrl?: string;
+    localArchivePath?: string;
 }
 
 export interface UseComponentActionResult {
@@ -55,6 +57,7 @@ export interface UseComponentActionResult {
         taskId: string,
         cb: (status: 'success' | 'failed' | 'cancelled') => void,
     ) => () => void;
+    pickArchiveFile: (title: string, extensions: string[]) => Promise<string | null>;
 }
 
 export function useComponentAction(): UseComponentActionResult {
@@ -108,6 +111,8 @@ export function useComponentAction(): UseComponentActionResult {
                     options?.snowlumaLinuxPackage,
                     options?.sudoPassword,
                     options?.rememberSudo,
+                    options?.customDownloadUrl,
+                    options?.localArchivePath,
                 );
                 return backendTaskId;
             } catch (err) {
@@ -168,5 +173,18 @@ export function useComponentAction(): UseComponentActionResult {
         [],
     );
 
-    return { startAction, cancelAction, getProgressFor, isInstalling, onTaskTerminal };
+    const pickArchiveFile = useCallback(
+        (title: string, extensions: string[]) =>
+            componentService.pickArchiveFile(title, extensions),
+        [],
+    );
+
+    return {
+        startAction,
+        cancelAction,
+        getProgressFor,
+        isInstalling,
+        onTaskTerminal,
+        pickArchiveFile,
+    };
 }

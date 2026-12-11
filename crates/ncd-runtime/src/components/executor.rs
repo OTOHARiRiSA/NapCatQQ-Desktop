@@ -74,6 +74,9 @@ pub struct ComponentBuildInputs {
     pub app_component: Option<AppComponentHint>,
     /// 与 AppManager 同一份注册表,应用端组件的适配器从这里取
     pub registry: Arc<AppFrameworkRegistry>,
+    pub napcat_download_url: Option<String>,
+    pub snowluma_download_url: Option<String>,
+    pub local_archive_path: Option<PathBuf>,
 }
 
 impl ComponentBuildInputs {
@@ -94,6 +97,9 @@ impl ComponentBuildInputs {
                 snowluma_node_path: self.snowluma_node_path.as_deref(),
                 app_component: self.app_component.as_ref(),
                 registry: &self.registry,
+                napcat_download_url: self.napcat_download_url.as_deref(),
+                snowluma_download_url: self.snowluma_download_url.as_deref(),
+                local_archive_path: self.local_archive_path.as_deref(),
             },
         )
     }
@@ -447,8 +453,8 @@ impl ComponentExecutor {
         snowluma_linux_package: Option<SnowLumaLinuxPackage>,
     ) -> ComponentBuildInputs {
         let local = host.locality() == Locality::Local;
+        let settings = self.app_settings.read().await;
         let (persisted_package, snowluma_node_path) = if local {
-            let settings = self.app_settings.read().await;
             (
                 settings.snowluma_package,
                 settings.snowluma_node_override().map(str::to_string),
@@ -456,6 +462,11 @@ impl ComponentExecutor {
         } else {
             (None, None)
         };
+        let napcat_download_url = (!settings.network.napcat_download_url.trim().is_empty())
+            .then(|| settings.network.napcat_download_url.trim().to_string());
+        let snowluma_download_url = (!settings.network.snowluma_download_url.trim().is_empty())
+            .then(|| settings.network.snowluma_download_url.trim().to_string());
+        drop(settings);
         let snowluma_linux_package = snowluma_linux_package.or_else(|| {
             local.then(|| {
                 persisted_package.unwrap_or_else(|| infer_local_snowluma_package(&self.data_root))
@@ -481,6 +492,9 @@ impl ComponentExecutor {
             snowluma_node_path,
             app_component: None,
             registry: Arc::clone(&self.registry),
+            napcat_download_url,
+            snowluma_download_url,
+            local_archive_path: None,
         }
     }
 

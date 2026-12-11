@@ -14,6 +14,8 @@ work/
 docs/superpowers/
 docs/dev/
 CLAUDE.md
+AGENTs.md
+prompt.md
 
 # 已确认的历史临时报告 / 工作计划（保留本地，不再跟踪）
 /docs/2026-10-03_chat-usability-report.md

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render as renderUI, screen } from '@testing-library/react';
 import { preferencesStore } from '../../core/domain/settings/preferencesStore';
+import { dockerActionStore } from '../../hooks/docker/dockerActionStore';
 import {
     DockerDeploymentSection,
     type DockerDeploymentSectionProps,
@@ -57,6 +58,44 @@ function props(
 }
 
 describe('Docker 部署区', () => {
+    it.each(['napcat', 'snowluma'] as const)('从自定义镜像站拉取 %s', (flavor) => {
+        const onPullImage = vi.fn().mockResolvedValue({ image: 'test-image' });
+        const input = props({
+            flavors: [flavor],
+            imageReadyByFlavor: { [flavor]: false },
+            onPullImage,
+        });
+        const view = render(<DockerDeploymentSection {...input} />);
+        fireEvent.click(screen.getByRole('button', { name: '选择镜像源' }));
+        const field = screen.getByLabelText('自定义镜像站');
+        const pull = screen.getByRole('button', { name: '从自定义源拉取' });
+        for (const value of [
+            '',
+            'https://user:pass@mirror.test',
+            'mirror.test/image',
+            'mirror.test:65536',
+        ]) {
+            fireEvent.change(field, { target: { value } });
+            expect(pull).toBeDisabled();
+        }
+        expect(onPullImage).not.toHaveBeenCalled();
+        fireEvent.change(field, { target: { value: ' https://Mirror.Test:5000/ ' } });
+        fireEvent.click(pull);
+        expect(onPullImage).toHaveBeenCalledWith(
+            input.hostId,
+            flavor,
+            expect.any(String),
+            'mirror.test:5000',
+        );
+        dockerActionStore.clearPulling(input.hostId, flavor);
+
+        view.unmount();
+        render(<DockerDeploymentSection {...input} />);
+        fireEvent.click(screen.getByRole('button', { name: '选择镜像源' }));
+        expect(screen.getByLabelText('自定义镜像站')).toHaveValue('mirror.test:5000');
+        localStorage.removeItem(`ncd:docker-pull-mirror:${input.hostId}`);
+    });
+
     it.each([
         ['安装 Docker', { installed: false, daemonRunning: false, composeAvailable: false }],
         ['启动 Docker', { installed: true, daemonRunning: false, composeAvailable: true }],

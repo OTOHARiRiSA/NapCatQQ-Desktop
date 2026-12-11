@@ -39,7 +39,7 @@ import { pushInfoBar } from '../../hooks/ui/globalInfoBarStore';
 import { HostSwitcher } from './HostSwitcher';
 import { HostComponentsView } from './HostComponentsView';
 import { ReleaseNotesDialog } from './ReleaseNotesDialog';
-import { SnowLumaPackageDialog } from './SnowLumaPackageDialog';
+import { ProtocolSourceDialog } from './ProtocolSourceDialog';
 import { SudoPasswordDialog } from '../docker/SudoPasswordDialog';
 import { CreateInstanceDialog, ImportInstanceDialog } from '../apps';
 import { machineSummary, type ComponentRow } from '../../core/domain/components/types';
@@ -199,9 +199,9 @@ export const ComponentsPageNext: React.FC = () => {
     const dialogs = useAppInstanceDialogs({ hostNameOf, apps });
 
     const {
-        slPkgPrompt,
-        closeSlPkgPrompt,
-        confirmSnowLumaPackage,
+        protocolPrompt,
+        closeProtocolPrompt,
+        confirmProtocolSource,
         handleAction,
         lifecycleBlockedReasonForHost,
     } = useComponentActions({
@@ -398,13 +398,24 @@ export const ComponentsPageNext: React.FC = () => {
                 release={releaseNotesTarget ? latestReleaseFor(releaseNotesTarget) : null}
             />
 
-            <SnowLumaPackageDialog
-                open={slPkgPrompt != null}
-                onOpenChange={(open) => {
-                    if (!open) closeSlPkgPrompt();
-                }}
-                onConfirm={confirmSnowLumaPackage}
-            />
+            {protocolPrompt && (
+                <ProtocolSourceDialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) closeProtocolPrompt();
+                    }}
+                    componentId={protocolPrompt.componentId}
+                    stepKind={protocolPrompt.stepKind}
+                    hostOs={
+                        machines.find((m) => m.host.host_id === protocolPrompt.hostId)?.host.os ??
+                        activeMachine?.host.os ??
+                        'windows'
+                    }
+                    defaultCustomUrl={protocolPrompt.defaultCustomUrl}
+                    onPickArchive={action.pickArchiveFile}
+                    onConfirm={confirmProtocolSource}
+                />
+            )}
 
             <ImportInstanceDialog
                 target={dialogs.importAppTarget}
